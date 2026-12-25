@@ -24,7 +24,7 @@ export default function App() {
             <Route
               path="/pilih-acara"
               element={
-                <ProtectedRoute allowedRoles={['admin']} allowWithoutEvent>
+                <ProtectedRoute allowedRoles={['admin', 'petugas']} allowWithoutEvent>
                   <EventSelectorPage />
                 </ProtectedRoute>
               }

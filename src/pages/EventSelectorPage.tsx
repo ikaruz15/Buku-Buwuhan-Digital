@@ -12,6 +12,7 @@ export function EventSelectorPage() {
   const {
     availableEvents,
     eventId,
+    role,
     isSuperAdmin,
     switchEvent,
     createNewEvent,
@@ -43,7 +44,7 @@ export function EventSelectorPage() {
     setFeedback(null);
     try {
       await switchEvent(targetId);
-      navigate('/dashboard');
+      navigate(role === 'admin' ? '/dashboard' : '/input');
     } catch (err) {
       setFeedback({ type: 'error', text: extractFriendlyFirestoreError(err) });
     } finally {
@@ -81,7 +82,7 @@ export function EventSelectorPage() {
       setDemoDeleteConfirmText('');
       setFeedback({
         type: 'success',
-        text: `Acara demo "${removedName}" beserta seluruh datanya berhasil dihapus permanen.`,
+        text: `Buku Demo "${removedName}" beserta seluruh datanya berhasil dihapus permanen.`,
       });
     } catch (err) {
       const friendly = extractFriendlyFirestoreError(err);
@@ -94,9 +95,10 @@ export function EventSelectorPage() {
 
   const handleCreateEvent = async (e: FormEvent) => {
     e.preventDefault();
+    if (!isSuperAdmin) return;
     setFeedback(null);
     if (!newEventName.trim() || !newCoupleNames.trim()) {
-      setFeedback({ type: 'error', text: 'Nama acara dan nama mempelai wajib diisi.' });
+      setFeedback({ type: 'error', text: 'Nama Buku Buwuhan dan nama mempelai wajib diisi.' });
       return;
     }
 
@@ -134,11 +136,11 @@ export function EventSelectorPage() {
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-stone-900">Pilih Acara</h1>
+            <h1 className="text-xl font-bold tracking-tight text-stone-900">Pilih Buku Buwuhan</h1>
             <p className="text-sm text-stone-600 mt-0.5">
               {isSuperAdmin
-                ? 'Akses Developer menampilkan seluruh acara yang terdaftar.'
-                : 'Pilih acara hajatan yang ingin dikelola.'}
+                ? 'Akses Developer menampilkan seluruh Buku Buwuhan yang terdaftar.'
+                : 'Pilih Buku Buwuhan yang ingin dibuka. Pembuatan buku baru dilakukan oleh Developer.'}
             </p>
           </div>
 
@@ -150,7 +152,7 @@ export function EventSelectorPage() {
                 onClick={() => void handleCreateDemo()}
                 className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 bg-amber-100 hover:bg-amber-200 disabled:bg-stone-200 border border-amber-300 text-amber-950 text-sm font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                <span>{creatingDemo ? 'Membuat Demo…' : 'Buat Acara Demo'}</span>
+                <span>{creatingDemo ? 'Membuat Demo…' : 'Buat Buku Demo'}</span>
               </button>
               <button
                 type="button"
@@ -158,7 +160,7 @@ export function EventSelectorPage() {
                 className="inline-flex items-center justify-center gap-1.5 min-h-[44px] px-4 py-2 bg-emerald-900 hover:bg-emerald-950 text-white text-sm font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4" />
-                <span>{showCreateForm ? 'Tutup Form' : 'Buat Acara Baru'}</span>
+                <span>{showCreateForm ? 'Tutup Form' : 'Buat Buku Buwuhan Baru'}</span>
               </button>
             </div>
           )}
@@ -184,17 +186,17 @@ export function EventSelectorPage() {
 
         {isSuperAdmin && showCreateForm && (
           <section className="bg-white border border-stone-200 rounded-xl p-5 sm:p-6">
-            <h2 className="text-base font-semibold text-stone-900 mb-4">Buat Acara Baru</h2>
+            <h2 className="text-base font-semibold text-stone-900 mb-4">Buat Buku Buwuhan Baru</h2>
             <form onSubmit={(e) => void handleCreateEvent(e)} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-stone-800 mb-1.5">
-                  Nama Acara <span className="text-red-700">*</span>
+                  Nama Buku Buwuhan <span className="text-red-700">*</span>
                 </label>
                 <input
                   type="text"
                   value={newEventName}
                   onChange={(e) => setNewEventName(e.target.value)}
-                  placeholder="mis. Resepsi Pernikahan"
+                  placeholder="mis. Buku Budi — Nikahan Budi & Ani"
                   maxLength={120}
                   className="w-full min-h-[46px] px-3.5 py-2 border border-stone-300 focus:border-emerald-900 focus:outline-none rounded-lg text-base"
                 />
@@ -202,7 +204,7 @@ export function EventSelectorPage() {
 
               <div>
                 <label className="block text-sm font-medium text-stone-800 mb-1.5">
-                  Nama Mempelai / Tuan Rumah <span className="text-red-700">*</span>
+                  Pemilik Buku / Mempelai <span className="text-red-700">*</span>
                 </label>
                 <input
                   type="text"
@@ -216,7 +218,7 @@ export function EventSelectorPage() {
 
               <div>
                 <label className="block text-sm font-medium text-stone-800 mb-1.5">
-                  ID Acara (slug) <span className="font-normal text-stone-500">(opsional)</span>
+                  ID Buku (slug) <span className="font-normal text-stone-500">(opsional)</span>
                 </label>
                 <input
                   type="text"
@@ -229,7 +231,7 @@ export function EventSelectorPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-stone-800 mb-1.5">Tanggal Acara</label>
+                <label className="block text-sm font-medium text-stone-800 mb-1.5">Tanggal Hajatan</label>
                 <input
                   type="date"
                   value={newDate}
@@ -265,14 +267,14 @@ export function EventSelectorPage() {
                   disabled={submitting}
                   className="min-h-[44px] px-5 py-2 bg-emerald-900 hover:bg-emerald-950 disabled:bg-stone-300 text-white text-sm font-semibold rounded-lg cursor-pointer"
                 >
-                  {submitting ? 'Membuat...' : 'Simpan & Buka Acara'}
+                  {submitting ? 'Membuat...' : 'Simpan & Buka Buku'}
                 </button>
               </div>
             </form>
           </section>
         )}
 
-        {/* Konfirmasi Hapus Acara Demo */}
+        {/* Konfirmasi Hapus Buku Demo */}
         {demoDeleteTarget && (
           <section
             role="alertdialog"
@@ -280,10 +282,10 @@ export function EventSelectorPage() {
             className="p-5 bg-red-50 border border-red-200 rounded-xl space-y-3"
           >
             <h2 className="text-sm font-semibold text-red-950">
-              Hapus Acara Demo Permanen: {demoDeleteTarget.name}
+              Hapus Buku Demo Permanen: {demoDeleteTarget.name}
             </h2>
             <p className="text-xs text-red-900 leading-relaxed">
-              Seluruh sub-koleksi pada acara demo ini (buwuhan, tamu, kategori, riwayat import, log aktivitas, dan keanggotaan demo) akan dihapus permanen. Acara asli klien dan akun pengguna tidak terpengaruh. Ketik{' '}
+              Seluruh sub-koleksi pada Buku Demo ini (buwuhan, tamu, kategori, riwayat import, log aktivitas, dan Member Buku demo) akan dihapus permanen. Buku Buwuhan asli klien dan akun pengguna tidak terpengaruh. Ketik{' '}
               <strong className="font-mono">HAPUS DEMO</strong> untuk melanjutkan.
             </p>
             <div className="flex flex-col sm:flex-row gap-2">
@@ -320,7 +322,13 @@ export function EventSelectorPage() {
 
         {availableEvents.length === 0 ? (
           <div className="bg-white border border-stone-200 rounded-xl p-8 text-center text-sm text-stone-500">
-            Belum ada acara terdaftar. Buat acara baru atau klik <strong>Buat Acara Demo</strong> untuk uji coba.
+            {isSuperAdmin ? (
+              <>
+                Belum ada Buku Buwuhan terdaftar. Buat buku baru atau klik <strong>Buat Buku Demo</strong> untuk uji coba.
+              </>
+            ) : (
+              'Belum ada Buku Buwuhan yang terhubung ke akun Anda. Hubungi Developer untuk dibuatkan buku baru.'
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -350,7 +358,7 @@ export function EventSelectorPage() {
                       {' · '}
                       {ev.status === 'active' ? 'Aktif' : 'Arsip'}
                     </div>
-                    <div className="text-xs font-mono text-stone-400 mt-1">ID: {ev.id}</div>
+                    <div className="text-xs font-mono text-stone-400 mt-1">ID Buku: {ev.id}</div>
                   </div>
 
                   <div className="space-y-2">
@@ -367,8 +375,8 @@ export function EventSelectorPage() {
                       {busyId === ev.id
                         ? 'Membuka...'
                         : isCurrent
-                          ? 'Buka Acara Aktif'
-                          : 'Pilih & Kelola Acara'}
+                          ? 'Buka Buku Aktif'
+                          : 'Pilih & Buka Buku'}
                     </button>
 
                     {isSuperAdmin && isDemo && (
@@ -382,7 +390,7 @@ export function EventSelectorPage() {
                         className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-3 py-1.5 border border-red-200 text-red-700 hover:bg-red-50 text-xs font-medium rounded-lg cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
-                        <span>Hapus Acara Demo Permanen</span>
+                        <span>Hapus Buku Demo Permanen</span>
                       </button>
                     )}
                   </div>

@@ -54,7 +54,6 @@ export function SettingsPage() {
     eventConfig,
     availableEvents,
     member,
-    user,
     isSuperAdmin,
     createNewEvent,
     createDemoEvent,
@@ -80,7 +79,7 @@ export function SettingsPage() {
   const [unitsText, setUnitsText] = useState(DEFAULT_ITEM_UNITS.join(', '));
   const [savingEvent, setSavingEvent] = useState(false);
 
-  // Multi-Acara: Buat Acara Baru & Hapus Acara
+  // Multi-Buku: Buat Buku Buwuhan Baru & Hapus Buku (khusus Developer)
   const [showNewEventForm, setShowNewEventForm] = useState(false);
   const [newEvName, setNewEvName] = useState('');
   const [newEvCouple, setNewEvCouple] = useState('');
@@ -93,7 +92,7 @@ export function SettingsPage() {
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deletingEvent, setDeletingEvent] = useState(false);
 
-  // Khusus Acara Demo (Developer only)
+  // Khusus Buku Demo (Developer only)
   const [creatingDemo, setCreatingDemo] = useState(false);
   const [reseedingDemo, setReseedingDemo] = useState(false);
   const [showDemoDeleteBox, setShowDemoDeleteBox] = useState(false);
@@ -110,7 +109,7 @@ export function SettingsPage() {
   const [copySourceId, setCopySourceId] = useState('');
   const [copyingCats, setCopyingCats] = useState(false);
 
-  // Panitia / Members
+  // Member Buku
   const [members, setMembers] = useState<EventMember[]>([]);
   const [loadingMembers, setLoadingMembers] = useState(true);
   const [mUsername, setMUsername] = useState('');
@@ -126,9 +125,7 @@ export function SettingsPage() {
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
 
-  const canDeleteCurrentEvent = Boolean(
-    eventConfig && (isSuperAdmin || (user && eventConfig.ownerUid === user.uid)),
-  );
+  const canDeleteCurrentEvent = Boolean(eventConfig && isSuperAdmin);
   const otherEvents = availableEvents.filter((ev) => ev.id !== eventId);
 
   useEffect(() => {
@@ -226,7 +223,7 @@ export function SettingsPage() {
       );
       markSaved();
       await refreshContext();
-      setFeedback({ type: 'success', text: 'Pengaturan acara berhasil diperbarui.' });
+      setFeedback({ type: 'success', text: 'Pengaturan Buku Buwuhan berhasil diperbarui.' });
     } catch (err) {
       const friendly = extractFriendlyFirestoreError(err);
       markSaveError(friendly);
@@ -238,8 +235,9 @@ export function SettingsPage() {
 
   const handleCreateNewEvent = async (e: FormEvent) => {
     e.preventDefault();
+    if (!isSuperAdmin) return;
     if (!newEvName.trim() || !newEvCouple.trim()) {
-      setFeedback({ type: 'error', text: 'Nama acara dan nama mempelai wajib diisi.' });
+      setFeedback({ type: 'error', text: 'Nama Buku Buwuhan dan nama mempelai wajib diisi.' });
       return;
     }
     setCreatingEvent(true);
@@ -262,7 +260,7 @@ export function SettingsPage() {
       setShowNewEventForm(false);
       setFeedback({
         type: 'success',
-        text: `Acara baru (${createdId}) berhasil dibuat dan langsung aktif.`,
+        text: `Buku Buwuhan baru (${createdId}) berhasil dibuat dan langsung aktif.`,
       });
     } catch (err) {
       const friendly = extractFriendlyFirestoreError(err);
@@ -302,7 +300,7 @@ export function SettingsPage() {
       markSaved();
       setFeedback({
         type: 'success',
-        text: 'Acara demo [DEMO] Resepsi Raka & Citra siap dengan 20 buwuhan dan 10 tamu.',
+        text: 'Buku Demo [DEMO] Resepsi Raka & Citra siap dengan 20 buwuhan dan 10 tamu.',
       });
     } catch (err) {
       const friendly = extractFriendlyFirestoreError(err);
@@ -446,7 +444,7 @@ export function SettingsPage() {
         type: 'success',
         text:
           result.addedCategories > 0
-            ? `${result.addedCategories} sub-label & satuan barang berhasil disalin dari acara lain.`
+            ? `${result.addedCategories} sub-label & satuan barang berhasil disalin dari Buku Buwuhan lain.`
             : 'Semua sub-label sudah tersedia. Satuan barang disinkronkan.',
       });
     } catch (err) {
@@ -574,38 +572,38 @@ export function SettingsPage() {
           <div>
             <h1 className="text-xl font-bold tracking-tight text-stone-900">Pengaturan</h1>
             <p className="text-sm text-stone-600 mt-0.5">
-              Kelola acara multi-klien, label & master kategori, akun panitia, dan log aktivitas.
+              {isSuperAdmin
+                ? 'Kelola Buku Buwuhan klien, label & master kategori, Member Buku, dan log aktivitas.'
+                : 'Kelola pengaturan Buku Buwuhan ini, label & master kategori, Member Buku, dan log aktivitas.'}
             </p>
           </div>
-          {activeTab === 'event' && (
+          {activeTab === 'event' && isSuperAdmin && (
             <div className="flex flex-wrap items-center gap-2">
-              {isSuperAdmin && (
-                <button
-                  type="button"
-                  disabled={creatingDemo}
-                  onClick={() => void handleCreateDemoEvent()}
-                  className="inline-flex items-center justify-center min-h-[42px] px-4 py-2 bg-amber-100 hover:bg-amber-200 disabled:bg-stone-200 border border-amber-300 text-amber-950 text-sm font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0"
-                >
-                  {creatingDemo ? 'Membuat Demo…' : 'Buat Acara Demo'}
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={creatingDemo}
+                onClick={() => void handleCreateDemoEvent()}
+                className="inline-flex items-center justify-center min-h-[42px] px-4 py-2 bg-amber-100 hover:bg-amber-200 disabled:bg-stone-200 border border-amber-300 text-amber-950 text-sm font-semibold rounded-lg cursor-pointer whitespace-nowrap shrink-0"
+              >
+                {creatingDemo ? 'Membuat Demo…' : 'Buat Buku Demo'}
+              </button>
               <button
                 type="button"
                 onClick={() => setShowNewEventForm((prev) => !prev)}
                 className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white text-sm font-medium rounded-lg cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Plus className="w-4 h-4" />
-                <span>{showNewEventForm ? 'Tutup Form' : 'Buat Acara Baru'}</span>
+                <span>{showNewEventForm ? 'Tutup Form' : 'Buat Buku Buwuhan Baru'}</span>
               </button>
             </div>
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-1.5 p-1 bg-stone-200/60 rounded-lg max-w-md">
+        <div className="grid grid-cols-3 gap-1.5 p-1 bg-stone-200/60 rounded-lg max-w-lg">
           {(
             [
-              { key: 'event', label: 'Acara & Label' },
-              { key: 'members', label: 'Panitia' },
+              { key: 'event', label: 'Buku & Label' },
+              { key: 'members', label: 'Member Buku' },
               { key: 'logs', label: 'Log Aktivitas' },
             ] as const
           ).map((tab) => (
@@ -645,33 +643,33 @@ export function SettingsPage() {
           </div>
         )}
 
-        {/* Tab Acara & Label */}
+        {/* Tab Buku & Label */}
         {activeTab === 'event' && (
           <div className="space-y-6">
-            {showNewEventForm && (
+            {isSuperAdmin && showNewEventForm && (
               <section className="bg-white border border-stone-300 rounded-xl p-5">
-                <h2 className="text-base font-semibold text-stone-900 mb-3">Buat Acara Klien Baru</h2>
+                <h2 className="text-base font-semibold text-stone-900 mb-3">Buat Buku Buwuhan Baru</h2>
                 <form
                   onSubmit={(e) => void handleCreateNewEvent(e)}
                   className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"
                 >
                   <div>
                     <label className="block text-xs font-medium text-stone-700 mb-1">
-                      Nama Acara <span className="text-red-700">*</span>
+                      Nama Buku Buwuhan <span className="text-red-700">*</span>
                     </label>
                     <input
                       type="text"
                       required
                       value={newEvName}
                       onChange={(e) => setNewEvName(e.target.value)}
-                      placeholder="mis. Resepsi Pernikahan"
+                      placeholder="mis. Buku Budi — Nikahan Budi & Ani"
                       maxLength={120}
                       className="w-full min-h-[42px] px-3 py-2 border border-stone-300 rounded-lg text-sm"
                     />
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-stone-700 mb-1">
-                      Mempelai / Tuan Rumah <span className="text-red-700">*</span>
+                      Pemilik Buku / Mempelai <span className="text-red-700">*</span>
                     </label>
                     <input
                       type="text"
@@ -684,7 +682,7 @@ export function SettingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-stone-700 mb-1">ID Acara (slug)</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">ID Buku (slug)</label>
                     <input
                       type="text"
                       value={newEvId}
@@ -695,7 +693,7 @@ export function SettingsPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-stone-700 mb-1">Tanggal Acara</label>
+                    <label className="block text-xs font-medium text-stone-700 mb-1">Tanggal Hajatan</label>
                     <input
                       type="date"
                       value={newEvDate}
@@ -727,7 +725,7 @@ export function SettingsPage() {
                       disabled={creatingEvent}
                       className="min-h-[42px] px-5 bg-emerald-900 hover:bg-emerald-950 disabled:bg-stone-300 text-white text-sm font-semibold rounded-lg cursor-pointer"
                     >
-                      {creatingEvent ? 'Membuat...' : 'Simpan & Aktifkan Acara'}
+                      {creatingEvent ? 'Membuat...' : 'Simpan & Aktifkan Buku'}
                     </button>
                   </div>
                 </form>
@@ -737,14 +735,14 @@ export function SettingsPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
               <section className="lg:col-span-7 bg-white border border-stone-200 rounded-xl p-5 space-y-5">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="text-base font-semibold text-stone-900">Informasi Acara Aktif</h2>
-                  <span className="text-xs font-mono text-stone-400">ID: {eventId}</span>
+                  <h2 className="text-base font-semibold text-stone-900">Informasi Buku Buwuhan Aktif</h2>
+                  <span className="text-xs font-mono text-stone-400">ID Buku: {eventId}</span>
                 </div>
 
                 <form onSubmit={(e) => void handleSaveEvent(e)} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-stone-800 mb-1">Nama Acara</label>
+                      <label className="block text-sm font-medium text-stone-800 mb-1">Nama Buku Buwuhan</label>
                       <input
                         type="text"
                         required
@@ -755,7 +753,7 @@ export function SettingsPage() {
                       />
                     </div>
                     <div>
-                      <label className="block text-sm font-medium text-stone-800 mb-1">Nama Mempelai</label>
+                      <label className="block text-sm font-medium text-stone-800 mb-1">Pemilik Buku / Mempelai</label>
                       <input
                         type="text"
                         required
@@ -769,7 +767,7 @@ export function SettingsPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-sm font-medium text-stone-800 mb-1">Tanggal Acara</label>
+                      <label className="block text-sm font-medium text-stone-800 mb-1">Tanggal Hajatan</label>
                       <input
                         type="date"
                         required
@@ -854,7 +852,7 @@ export function SettingsPage() {
                     disabled={savingEvent}
                     className="min-h-[46px] px-5 py-2.5 bg-emerald-900 hover:bg-emerald-950 disabled:bg-stone-300 text-white text-sm font-semibold rounded-lg cursor-pointer"
                   >
-                    {savingEvent ? 'Menyimpan...' : 'Simpan Pengaturan Acara'}
+                    {savingEvent ? 'Menyimpan...' : 'Simpan Pengaturan Buku'}
                   </button>
                 </form>
 
@@ -864,7 +862,7 @@ export function SettingsPage() {
                       <div>
                         <div className="text-sm font-semibold text-amber-950">[DEMO] Kelola Data Simulasi</div>
                         <div className="text-xs text-stone-600">
-                          Isi ulang 20 buwuhan & 10 tamu demo, atau hapus acara demo beserta seluruh sub-koleksinya.
+                          Isi ulang 20 buwuhan & 10 tamu demo, atau hapus Buku Demo beserta seluruh sub-koleksinya.
                         </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -883,7 +881,7 @@ export function SettingsPage() {
                           className="inline-flex items-center gap-1.5 min-h-[40px] px-3 py-1.5 border border-red-300 text-red-700 hover:bg-red-50 text-xs font-semibold rounded-lg cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Hapus Acara Demo Permanen</span>
+                          <span>Hapus Buku Demo Permanen</span>
                         </button>
                       </div>
                     </div>
@@ -891,7 +889,7 @@ export function SettingsPage() {
                     {showDemoDeleteBox && (
                       <div className="p-4 bg-red-50 border border-red-200 rounded-lg space-y-3">
                         <p className="text-xs text-red-900 leading-relaxed">
-                          Seluruh data di acara demo ini akan dihapus permanen tanpa menyentuh acara asli klien. Ketik{' '}
+                          Seluruh data di Buku Demo ini akan dihapus permanen tanpa menyentuh Buku Buwuhan asli klien. Ketik{' '}
                           <strong className="font-mono">HAPUS DEMO</strong> untuk konfirmasi.
                         </p>
                         <input
@@ -931,9 +929,9 @@ export function SettingsPage() {
                     {!showDeleteEventConfirm ? (
                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div>
-                          <div className="text-sm font-semibold text-stone-900">Hapus Acara</div>
+                          <div className="text-sm font-semibold text-stone-900">Hapus Buku Buwuhan</div>
                           <div className="text-xs text-stone-500">
-                            Hapus permanen acara ini beserta data buwuhan, tamu, dan sub-labelnya.
+                            Hapus permanen Buku Buwuhan ini beserta data buwuhan, tamu, dan sub-labelnya.
                           </div>
                         </div>
                         <button
@@ -942,13 +940,13 @@ export function SettingsPage() {
                           className="inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-1.5 border border-red-300 text-red-700 hover:bg-red-50 text-xs font-semibold rounded-lg cursor-pointer shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                          <span>Hapus Acara</span>
+                          <span>Hapus Buku</span>
                         </button>
                       </div>
                     ) : (
                       <div className="p-4 bg-red-50 border border-red-200 rounded-lg space-y-3">
                         <p className="text-xs text-red-900 leading-relaxed">
-                          Tindakan ini tidak bisa dibatalkan. Ketik ID acara{' '}
+                          Tindakan ini tidak bisa dibatalkan. Ketik ID Buku{' '}
                           <strong className="font-mono">{eventId}</strong> untuk mengonfirmasi penghapusan.
                         </p>
                         <input
@@ -1018,14 +1016,14 @@ export function SettingsPage() {
                     </div>
                   </form>
 
-                  {/* Duplikasi dari acara lain & Reset default */}
+                  {/* Duplikasi dari Buku Buwuhan lain & Reset default */}
                   <div className="pt-3 border-t border-stone-100 space-y-2.5">
                     {otherEvents.length > 0 && (
                       <div className="flex gap-2">
                         <select
                           value={copySourceId}
                           onChange={(e) => setCopySourceId(e.target.value)}
-                          aria-label="Pilih acara sumber salin kategori"
+                          aria-label="Pilih Buku Buwuhan sumber salin kategori"
                           className="flex-1 min-h-[38px] px-2.5 py-1.5 border border-stone-300 rounded-lg text-xs bg-white truncate"
                         >
                           {otherEvents.map((ev) => (
@@ -1124,13 +1122,13 @@ export function SettingsPage() {
           </div>
         )}
 
-        {/* Tab Panitia */}
+        {/* Tab Member Buku */}
         {activeTab === 'members' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             <section className="lg:col-span-5 bg-white border border-stone-200 rounded-xl p-5">
-              <h2 className="text-base font-semibold text-stone-900 mb-1">Tambah Akun Panitia</h2>
+              <h2 className="text-base font-semibold text-stone-900 mb-1">Tambah Member Buku</h2>
               <p className="text-xs text-stone-500 mb-4">
-                Sesi login Anda tidak akan terputus saat membuat akun panitia baru.
+                Sesi login Anda tidak akan terputus saat menambahkan Member Buku baru ke buku ini.
               </p>
 
               <form onSubmit={(e) => void handleCreateMember(e)} className="space-y-3.5">
@@ -1214,21 +1212,21 @@ export function SettingsPage() {
                   disabled={creatingMember}
                   className="w-full min-h-[46px] px-4 py-2.5 bg-emerald-900 hover:bg-emerald-950 disabled:bg-stone-300 text-white text-sm font-semibold rounded-lg cursor-pointer mt-1"
                 >
-                  {creatingMember ? 'Membuat Akun...' : 'Tambah Panitia'}
+                  {creatingMember ? 'Membuat Akun...' : 'Tambah Member Buku'}
                 </button>
               </form>
             </section>
 
             <section className="lg:col-span-7 bg-white border border-stone-200 rounded-xl overflow-hidden">
               <div className="px-5 py-4 border-b border-stone-200 flex items-baseline justify-between">
-                <h2 className="text-base font-semibold text-stone-900">Daftar Panitia Acara</h2>
+                <h2 className="text-base font-semibold text-stone-900">Daftar Member Buku</h2>
                 <span className="text-xs text-stone-500 tabular-nums">{members.length} akun</span>
               </div>
 
               {loadingMembers ? (
-                <div className="p-6 text-center text-sm text-stone-500">Memuat daftar panitia...</div>
+                <div className="p-6 text-center text-sm text-stone-500">Memuat daftar Member Buku...</div>
               ) : members.length === 0 ? (
-                <div className="p-6 text-center text-sm text-stone-500">Belum ada panitia terdaftar.</div>
+                <div className="p-6 text-center text-sm text-stone-500">Belum ada Member Buku terdaftar.</div>
               ) : (
                 <ul className="divide-y divide-stone-100">
                   {members.map((m) => {
@@ -1302,7 +1300,7 @@ export function SettingsPage() {
             <div className="px-5 py-4 border-b border-stone-200">
               <h2 className="text-base font-semibold text-stone-900">Jejak Audit Aktivitas</h2>
               <p className="text-xs text-stone-500 mt-0.5">
-                Mencatat setiap edit, hapus, import, rollback, dan perubahan akses panitia.
+                Mencatat setiap edit, hapus, import, rollback, dan perubahan akses Member Buku.
               </p>
             </div>
 

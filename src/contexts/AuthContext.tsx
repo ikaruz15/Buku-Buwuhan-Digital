@@ -202,8 +202,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setAvailableEvents([]);
         setAccessError(
           memberData && !memberData.isActive
-            ? 'Akun Anda sedang dinonaktifkan oleh Admin acara.'
-            : 'Akun Anda belum terdaftar sebagai panitia pada acara ini.',
+            ? 'Akun Anda sedang dinonaktifkan oleh Pemilik / Admin Buku Buwuhan.'
+            : 'Akun Anda belum terdaftar sebagai Member Buku pada Buku Buwuhan ini.',
         );
         return;
       }
@@ -224,8 +224,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setEventConfig(loadedEvent);
         setMember(memberData);
 
-        // Muat acara lain yang dimiliki akun Admin reguler (aman: get per-ID, bukan collection list)
-        if (memberData.role === 'admin' && userProfile.activeEventIds.length > 1) {
+        // Muat Buku Buwuhan lain yang diikuti pengguna (aman: get per-ID, bukan collection list)
+        if (userProfile.activeEventIds.length > 1) {
           const otherIds = userProfile.activeEventIds.filter((id) => id !== resolvedEventId);
           const otherSnaps = await Promise.all(
             otherIds.map((id) => getDoc(doc(db, 'events', id)).catch(() => null)),
@@ -241,7 +241,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         handleFirestoreError(err, OperationType.GET, eventPath);
       }
     } catch {
-      setAccessError('Gagal memuat profil acara. Periksa koneksi internet Anda lalu muat ulang.');
+      setAccessError('Gagal memuat profil Buku Buwuhan. Periksa koneksi internet Anda lalu muat ulang.');
     }
   }, []);
 
@@ -379,12 +379,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!current || !profile) {
         throw new Error('Sesi login tidak ditemukan.');
       }
+      if (!isSuperAdmin) {
+        throw new Error('Hanya akun Developer yang dapat membuat Buku Buwuhan baru.');
+      }
       const cleanId =
         input.eventId
           .toLowerCase()
           .replace(/[^a-z0-9-]+/g, '-')
           .replace(/^-|-$/g, '')
-          .slice(0, 64) || `acara-${Date.now()}`;
+          .slice(0, 64) || `buku-${Date.now()}`;
 
       await bootstrapEventForFirstAdmin({
         uid: current.uid,
@@ -406,13 +409,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           updatedAt: serverTimestamp(),
         });
       } catch {
-        // Developer tetap bisa melihat acara lewat listAllEventsForSuperAdmin
+        // Developer tetap bisa melihat semua Buku Buwuhan lewat listAllEventsForSuperAdmin
       }
 
       await loadUserContext(current, cleanId);
       return cleanId;
     },
-    [loadUserContext, profile],
+    [loadUserContext, profile, isSuperAdmin],
   );
 
   const deleteEvent = useCallback(
@@ -420,6 +423,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const current = auth.currentUser;
       if (!current || !profile) {
         throw new Error('Sesi login tidak ditemukan.');
+      }
+      if (!isSuperAdmin) {
+        throw new Error('Hanya akun Developer yang dapat menghapus Buku Buwuhan.');
       }
 
       await deleteEventAndData(targetEventId);
@@ -440,13 +446,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       await loadUserContext(current, nextDefaultId || undefined);
     },
-    [loadUserContext, profile],
+    [loadUserContext, profile, isSuperAdmin],
   );
 
   const createDemoEvent = useCallback(async (): Promise<string> => {
     const current = auth.currentUser;
     if (!current || !profile || !isSuperAdmin) {
-      throw new Error('Hanya akun Developer yang dapat membuat acara demo.');
+      throw new Error('Hanya akun Developer yang dapat membuat Buku Demo.');
     }
     const demoId = await createDemoEventWithSeed({
       uid: current.uid,
@@ -461,10 +467,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (targetEvent: EventConfig) => {
       const current = auth.currentUser;
       if (!current || !profile || !isSuperAdmin) {
-        throw new Error('Hanya akun Developer yang dapat menghapus acara demo.');
+        throw new Error('Hanya akun Developer yang dapat menghapus Buku Demo.');
       }
       if (targetEvent.isDemoEvent !== true) {
-        throw new Error('Acara ini bukan acara demo dan tidak dapat dihapus melalui aksi ini.');
+        throw new Error('Buku ini bukan Buku Demo dan tidak dapat dihapus melalui aksi ini.');
       }
 
       await deleteDemoEventCompletely(targetEvent);

@@ -96,8 +96,18 @@ export function DashboardPage() {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div>
+            <div className="flex items-center gap-2 mb-0.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-emerald-900">
+                Buku Buwuhan Aktif
+              </span>
+              {eventConfig?.isDemoEvent && (
+                <span className="text-[10px] font-mono font-semibold text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded leading-none">
+                  [DEMO]
+                </span>
+              )}
+            </div>
             <h1 className="text-xl font-bold tracking-tight text-stone-900">
-              {eventConfig?.name || 'Ringkasan Acara'}
+              {eventConfig?.name || 'Ringkasan Buku Buwuhan'}
             </h1>
             <p className="text-sm text-stone-600 mt-0.5">
               {eventConfig?.coupleNames ? `${eventConfig.coupleNames} · ` : ''}
@@ -228,14 +238,14 @@ export function DashboardPage() {
                   to="/pengaturan"
                   className="block px-4 py-3 border border-stone-200 hover:bg-stone-50 rounded-lg text-sm font-medium text-stone-900"
                 >
-                  Kelola Panitia & Pengaturan Acara
+                  Kelola Member Buku &amp; Pengaturan
                 </Link>
                 {isSuperAdmin && (
                   <Link
                     to="/pilih-acara"
                     className="block px-4 py-3 border border-stone-200 hover:bg-stone-50 rounded-lg text-sm font-medium text-stone-900"
                   >
-                    Kelola Semua Acara (Developer)
+                    Kelola Semua Buku Buwuhan (Developer)
                   </Link>
                 )}
               </section>

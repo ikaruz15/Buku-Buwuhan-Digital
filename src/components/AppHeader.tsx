@@ -30,18 +30,30 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-30 bg-white border-b border-stone-200">
       <div className="max-w-7xl mx-auto h-14 px-3 sm:px-6 flex items-center justify-between gap-3 sm:gap-5">
-        {/* Zone 1: Wordmark + optional [DEMO] marker */}
-        <NavLink
-          to={role === 'admin' ? '/dashboard' : '/input'}
-          className="text-base font-bold tracking-tight text-stone-900 whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
-        >
-          <span>Buku Buwuhan</span>
-          {eventConfig?.isDemoEvent && (
-            <span className="text-[11px] font-mono font-semibold text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded leading-none">
-              [DEMO]
-            </span>
+        {/* Zone 1: Wordmark + Active Buku Buwuhan + optional [DEMO] marker */}
+        <div className="flex items-center gap-2 min-w-0 shrink">
+          <NavLink
+            to={role === 'admin' ? '/dashboard' : '/input'}
+            className="text-base font-bold tracking-tight text-stone-900 whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+          >
+            <span>Buku Buwuhan</span>
+          </NavLink>
+          {eventConfig?.name && (
+            <div className="hidden md:flex items-center gap-1.5 min-w-0 pl-2 border-l border-stone-200">
+              <span
+                title={eventConfig.name}
+                className="text-xs font-semibold text-emerald-900 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded max-w-[200px] lg:max-w-[240px] truncate"
+              >
+                {eventConfig.name}
+              </span>
+              {eventConfig.isDemoEvent && (
+                <span className="text-[11px] font-mono font-semibold text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded leading-none shrink-0">
+                  [DEMO]
+                </span>
+              )}
+            </div>
           )}
-        </NavLink>
+        </div>
 
         {/* Zone 2 (Desktop): 2 clear modes separated by divider */}
         <nav
@@ -69,12 +81,12 @@ export function AppHeader() {
                 <NavLink to="/pengaturan" className={navLinkClass}>
                   Pengaturan
                 </NavLink>
-                {(isSuperAdmin || availableEvents.length > 1) && (
-                  <NavLink to="/pilih-acara" className={navLinkClass}>
-                    Acara
-                  </NavLink>
-                )}
               </>
+            )}
+            {(isSuperAdmin || availableEvents.length > 1) && (
+              <NavLink to="/pilih-acara" className={navLinkClass}>
+                Buku
+              </NavLink>
             )}
           </div>
 
@@ -152,6 +164,29 @@ export function AppHeader() {
         </div>
       </div>
 
+      {/* Bar Konteks Buku Aktif Mobile (agar panitia multi-buku tidak salah input) */}
+      {eventConfig?.name && (
+        <div className="md:hidden border-t border-emerald-100 bg-emerald-50/70 px-3 py-1.5 flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span className="text-emerald-800/80 shrink-0">Buku aktif:</span>
+            <span className="font-semibold text-emerald-950 truncate">{eventConfig.name}</span>
+            {eventConfig.isDemoEvent && (
+              <span className="text-[10px] font-mono font-semibold text-amber-900 bg-amber-100 border border-amber-300 px-1 py-0.5 rounded leading-none shrink-0">
+                [DEMO]
+              </span>
+            )}
+          </div>
+          {(isSuperAdmin || availableEvents.length > 1) && (
+            <NavLink
+              to="/pilih-acara"
+              className="font-semibold text-emerald-900 underline underline-offset-2 whitespace-nowrap shrink-0"
+            >
+              Ganti Buku
+            </NavLink>
+          )}
+        </div>
+      )}
+
       {/* Bar Navigasi Mobile (2 mode langsung terlihat satu tap) */}
       {role === 'admin' && (
         <nav
@@ -180,7 +215,7 @@ export function AppHeader() {
           </NavLink>
           {(isSuperAdmin || availableEvents.length > 1) && (
             <NavLink to="/pilih-acara" className={navLinkClass}>
-              Acara
+              Buku
             </NavLink>
           )}
         </nav>

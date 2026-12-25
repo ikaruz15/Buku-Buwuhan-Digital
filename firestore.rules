@@ -359,6 +359,7 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(eventId) && isActiveMember(eventId);
       allow list: if isSignedIn() && isSuperAdmin();
       allow create: if isSignedIn()
+        && isSuperAdmin()
         && isValidId(eventId)
         && isValidEvent(incoming())
         && incoming().ownerUid == request.auth.uid
@@ -380,10 +381,10 @@ service cloud.firestore {
           'name', 'coupleNames', 'eventDate', 'activeInputDate', 'location',
           'status', 'sideLabels', 'itemUnits', 'updatedAt'
         ]);
-      // Only Developer (Super Admin) or the original event owner may delete an event
+      // Only Developer (Super Admin) may delete a Buku Buwuhan (event)
       allow delete: if isSignedIn()
         && isValidId(eventId)
-        && (isSuperAdmin() || isEventOwner(eventId));
+        && isSuperAdmin();
 
       // /events/{eventId}/members/{uid} — Petugas can ONLY get their own doc
       match /members/{uid} {

@@ -310,15 +310,25 @@ export function InputPage() {
       <AppHeader />
 
       <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-5">
-        {/* Ringkasan konteks acara dalam teks bersih */}
+        {/* Ringkasan konteks Buku Buwuhan aktif dalam teks bersih */}
         <div className="mb-5">
+          <div className="flex items-center gap-2 mb-0.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-emerald-900">
+              Buku Buwuhan Aktif
+            </span>
+            {eventConfig?.isDemoEvent && (
+              <span className="text-[10px] font-mono font-semibold text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded leading-none">
+                [DEMO]
+              </span>
+            )}
+          </div>
           <h1 className="text-xl font-bold tracking-tight text-stone-900">
             {eventConfig?.name || 'Input Buwuhan'}
           </h1>
           <p className="text-xs sm:text-sm text-stone-600 mt-0.5">
             {eventConfig?.coupleNames ? `${eventConfig.coupleNames} · ` : ''}
             {formatDateIndo(activeDateKey)}
-            {member ? ` · Petugas: ${member.username}` : ''}
+            {member ? ` · Member: ${member.username}` : ''}
           </p>
         </div>
 
