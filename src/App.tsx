@@ -77,14 +77,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/bantuan"
-              element={
-                <ProtectedRoute allowedRoles={['admin', 'petugas']} allowWithoutEvent>
-                  <BantuanPage />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="/bantuan" element={<BantuanPage />} />
             <Route path="/" element={<Navigate to="/login" replace />} />
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>

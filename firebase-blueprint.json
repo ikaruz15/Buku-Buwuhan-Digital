@@ -366,6 +366,11 @@
           "maxLength": 10,
           "description": "Tanggal pengembalian (YYYY-MM-DD) atau string kosong."
         },
+        "returnEvent": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Acara pengembalian buwuhan (opsional, mis. Nikahan, Khitanan, Tahlilan)."
+        },
         "returnNotes": {
           "type": "string",
           "maxLength": 240,

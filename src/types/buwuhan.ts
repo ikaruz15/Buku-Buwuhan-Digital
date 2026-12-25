@@ -107,6 +107,7 @@ export interface BuwuhanEntry {
   notes: string;
   isReturned?: boolean;
   returnedAt?: string;
+  returnEvent?: string;
   returnNotes?: string;
   source: EntrySource;
   importBatchId?: string;
@@ -158,6 +159,7 @@ export interface UpdateBuwuhanPayload {
 export interface UpdateReturnStatusPayload {
   isReturned: boolean;
   returnedAt: string;
+  returnEvent: string;
   returnNotes: string;
 }
 

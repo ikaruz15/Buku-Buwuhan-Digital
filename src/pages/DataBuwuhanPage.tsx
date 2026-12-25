@@ -25,6 +25,8 @@ import { exportBuwuhanToCsv, exportBuwuhanToExcel } from '../lib/excelHelpers';
 import {
   DEFAULT_ITEM_UNITS,
   DEFAULT_SIDE_LABELS,
+  RETURN_EVENT_PRESETS,
+  formatDateShortIndo,
   formatRupiah,
   formatRupiahInput,
   getLocalDateKey,
@@ -82,9 +84,10 @@ export function DataBuwuhanPage() {
   const [editDateKey, setEditDateKey] = useState('');
   const [savingEdit, setSavingEdit] = useState(false);
 
-  // State modal Tandai Sudah Dikembalikan
+  // State modal Tandai Sudah Balekake
   const [returningEntry, setReturningEntry] = useState<BuwuhanEntry | null>(null);
   const [returnDate, setReturnDate] = useState(getLocalDateKey());
+  const [returnEvent, setReturnEvent] = useState('');
   const [returnNotes, setReturnNotes] = useState('');
   const [savingReturn, setSavingReturn] = useState(false);
 
@@ -206,6 +209,7 @@ export function DataBuwuhanPage() {
   const openReturnModal = (entry: BuwuhanEntry) => {
     setReturningEntry(entry);
     setReturnDate(entry.isReturned && entry.returnedAt ? entry.returnedAt : getLocalDateKey());
+    setReturnEvent(entry.returnEvent || '');
     setReturnNotes(entry.returnNotes || '');
     setFeedback(null);
   };
@@ -286,6 +290,7 @@ export function DataBuwuhanPage() {
   const handleSaveReturnStatus = async (isReturned: boolean) => {
     if (!returningEntry || !member || !isAdmin) return;
     const normalizedDate = isReturned ? returnDate || getLocalDateKey() : '';
+    const normalizedEvent = isReturned ? returnEvent.trim() : '';
     const normalizedNotes = isReturned ? returnNotes.trim() : '';
 
     setSavingReturn(true);
@@ -297,6 +302,7 @@ export function DataBuwuhanPage() {
         {
           isReturned,
           returnedAt: normalizedDate,
+          returnEvent: normalizedEvent,
           returnNotes: normalizedNotes,
         },
         member,
@@ -309,6 +315,7 @@ export function DataBuwuhanPage() {
                 ...row,
                 isReturned,
                 returnedAt: normalizedDate,
+                returnEvent: normalizedEvent,
                 returnNotes: normalizedNotes,
               }
             : row,
@@ -317,7 +324,7 @@ export function DataBuwuhanPage() {
       setFeedback({
         type: 'success',
         text: isReturned
-          ? `Buwuhan dari ${returningEntry.donorName} ditandai Sudah Dikembalikan (${normalizedDate}).`
+          ? `Buwuhan dari ${returningEntry.donorName} ditandai Sudah Balekake (${formatDateShortIndo(normalizedDate)}${normalizedEvent ? ` — ${normalizedEvent}` : ''}).`
           : `Status pengembalian ${returningEntry.donorName} dikembalikan menjadi Belum Dikembalikan.`,
       });
       setReturningEntry(null);
@@ -630,11 +637,19 @@ export function DataBuwuhanPage() {
                               {entry.isReturned ? 'Sudah Kembali' : 'Belum Kembali'}
                             </span>
                           </div>
-                          {entry.isReturned && (entry.returnedAt || entry.returnNotes) && (
-                            <div className="text-[11px] text-stone-500 mt-1 max-w-[200px]">
-                              {entry.returnedAt && <span className="font-mono">{entry.returnedAt}</span>}
-                              {entry.returnedAt && entry.returnNotes ? ' · ' : ''}
-                              {entry.returnNotes}
+                          {entry.isReturned && (entry.returnedAt || entry.returnEvent || entry.returnNotes) && (
+                            <div className="text-[11px] text-stone-600 mt-1 max-w-[220px] leading-snug">
+                              <div>
+                                {[
+                                  entry.returnedAt ? formatDateShortIndo(entry.returnedAt) : '',
+                                  entry.returnEvent?.trim() || '',
+                                ]
+                                  .filter(Boolean)
+                                  .join(' — ')}
+                              </div>
+                              {entry.returnNotes && (
+                                <div className="text-stone-500">{entry.returnNotes}</div>
+                              )}
                             </div>
                           )}
                         </td>
@@ -742,10 +757,20 @@ export function DataBuwuhanPage() {
                             {[entry.donorAddress, entry.notes].filter(Boolean).join(' · ')}
                           </div>
                         )}
-                        {entry.isReturned && (entry.returnedAt || entry.returnNotes) && (
-                          <div className="text-xs text-emerald-900 mt-1 bg-emerald-50/70 border border-emerald-100 rounded px-2 py-1">
-                            {entry.returnedAt ? `Kembali ${entry.returnedAt}` : 'Sudah dikembalikan'}
-                            {entry.returnNotes ? ` · ${entry.returnNotes}` : ''}
+                        {entry.isReturned && (entry.returnedAt || entry.returnEvent || entry.returnNotes) && (
+                          <div className="text-xs text-emerald-950 mt-1 bg-emerald-50/70 border border-emerald-100 rounded px-2 py-1 leading-snug">
+                            <div className="font-medium">
+                              Dikembalikan:{' '}
+                              {[
+                                entry.returnedAt ? formatDateShortIndo(entry.returnedAt) : '',
+                                entry.returnEvent?.trim() || '',
+                              ]
+                                .filter(Boolean)
+                                .join(' — ') || 'Tercatat'}
+                            </div>
+                            {entry.returnNotes && (
+                              <div className="text-emerald-900/80">{entry.returnNotes}</div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -1077,7 +1102,7 @@ export function DataBuwuhanPage() {
           <div className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-xl border border-stone-200">
             <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200">
               <h2 className="text-base font-semibold text-stone-900">
-                {returningEntry.isReturned ? 'Perbarui Pengembalian' : 'Tandai Sudah Dikembalikan'}
+                {returningEntry.isReturned ? 'Ubah Catatan Balekake' : 'Tandai Sudah Balekake'}
               </h2>
               <button
                 type="button"
@@ -1114,7 +1139,7 @@ export function DataBuwuhanPage() {
 
               <div>
                 <label htmlFor="returnDate" className="block text-sm font-medium text-stone-800 mb-1">
-                  Tanggal Pengembalian
+                  Tanggal Balekake
                 </label>
                 <input
                   id="returnDate"
@@ -1122,22 +1147,56 @@ export function DataBuwuhanPage() {
                   required
                   value={returnDate}
                   onChange={(e) => setReturnDate(e.target.value)}
-                  className="w-full min-h-[44px] px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                  className="w-full min-h-[44px] px-3 py-2 border border-stone-300 focus:border-emerald-900 focus:outline-none rounded-lg text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="returnEvent" className="block text-sm font-medium text-stone-800 mb-1.5">
+                  Acara Pengembalian <span className="font-normal text-stone-500">(opsional)</span>
+                </label>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {RETURN_EVENT_PRESETS.map((preset) => {
+                    const active = returnEvent.trim().toLowerCase() === preset.toLowerCase();
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setReturnEvent(preset)}
+                        className={`min-h-[34px] px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-emerald-900 border-emerald-900 text-white'
+                            : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  id="returnEvent"
+                  type="text"
+                  value={returnEvent}
+                  onChange={(e) => setReturnEvent(e.target.value)}
+                  maxLength={120}
+                  placeholder="mis. Mantu anak pertamanya"
+                  className="w-full min-h-[44px] px-3 py-2 border border-stone-300 focus:border-emerald-900 focus:outline-none rounded-lg text-sm"
                 />
               </div>
 
               <div>
                 <label htmlFor="returnNotes" className="block text-sm font-medium text-stone-800 mb-1">
-                  Catatan Pengembalian <span className="font-normal text-stone-500">(opsional)</span>
+                  Catatan Tambahan <span className="font-normal text-stone-500">(opsional)</span>
                 </label>
                 <textarea
                   id="returnNotes"
-                  rows={3}
+                  rows={2}
                   value={returnNotes}
                   onChange={(e) => setReturnNotes(e.target.value)}
                   maxLength={240}
-                  placeholder="mis. Sudah dikembalikan saat mantu anaknya, Rp 150.000"
-                  className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm resize-none"
+                  placeholder="mis. Nominal/barang balasan Rp 150.000"
+                  className="w-full px-3 py-2 border border-stone-300 focus:border-emerald-900 focus:outline-none rounded-lg text-sm resize-none"
                 />
               </div>
 
@@ -1150,7 +1209,7 @@ export function DataBuwuhanPage() {
                     className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3 py-2 text-xs font-medium text-amber-900 hover:bg-amber-50 border border-amber-200 rounded-lg cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    <span>Batalkan Status Kembali</span>
+                    <span>Batalkan Status</span>
                   </button>
                 ) : (
                   <button
@@ -1167,7 +1226,7 @@ export function DataBuwuhanPage() {
                   disabled={savingReturn}
                   className="min-h-[42px] px-5 py-2 bg-emerald-900 hover:bg-emerald-950 disabled:bg-stone-300 text-white text-sm font-semibold rounded-lg cursor-pointer"
                 >
-                  {savingReturn ? 'Menyimpan...' : 'Simpan Sudah Kembali'}
+                  {savingReturn ? 'Menyimpan...' : 'Simpan Sudah Balekake'}
                 </button>
               </div>
             </form>

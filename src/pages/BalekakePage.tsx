@@ -14,7 +14,8 @@ import { extractFriendlyFirestoreError } from '../lib/authHelpers';
 import { loadAllBuwuhanEntries, updateBuwuhanReturnStatus } from '../lib/buwuhanService';
 import {
   DEFAULT_SIDE_LABELS,
-  formatDateIndo,
+  RETURN_EVENT_PRESETS,
+  formatDateShortIndo,
   formatRupiah,
   getLocalDateKey,
 } from '../lib/formatters';
@@ -38,6 +39,7 @@ export function BalekakePage() {
   // Modal Tandai Sudah Balekake
   const [selectedEntry, setSelectedEntry] = useState<BuwuhanEntry | null>(null);
   const [returnDate, setReturnDate] = useState(getLocalDateKey());
+  const [returnEvent, setReturnEvent] = useState('');
   const [returnNotes, setReturnNotes] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -93,6 +95,7 @@ export function BalekakePage() {
   const openReturnModal = (entry: BuwuhanEntry) => {
     setSelectedEntry(entry);
     setReturnDate(entry.isReturned && entry.returnedAt ? entry.returnedAt : getLocalDateKey());
+    setReturnEvent(entry.returnEvent || '');
     setReturnNotes(entry.returnNotes || '');
     setFeedback(null);
   };
@@ -100,6 +103,7 @@ export function BalekakePage() {
   const handleSaveStatus = async (isReturned: boolean) => {
     if (!selectedEntry || !member) return;
     const normalizedDate = isReturned ? returnDate || getLocalDateKey() : '';
+    const normalizedEvent = isReturned ? returnEvent.trim() : '';
     const normalizedNotes = isReturned ? returnNotes.trim() : '';
 
     setSaving(true);
@@ -111,6 +115,7 @@ export function BalekakePage() {
         {
           isReturned,
           returnedAt: normalizedDate,
+          returnEvent: normalizedEvent,
           returnNotes: normalizedNotes,
         },
         member,
@@ -123,6 +128,7 @@ export function BalekakePage() {
                 ...row,
                 isReturned,
                 returnedAt: normalizedDate,
+                returnEvent: normalizedEvent,
                 returnNotes: normalizedNotes,
               }
             : row,
@@ -131,7 +137,7 @@ export function BalekakePage() {
       setFeedback({
         type: 'success',
         text: isReturned
-          ? `${selectedEntry.donorName} ditandai Sudah Dikembalikan (${formatDateIndo(normalizedDate)}).`
+          ? `${selectedEntry.donorName} ditandai Sudah Balekake (${formatDateShortIndo(normalizedDate)}${normalizedEvent ? ` — ${normalizedEvent}` : ''}).`
           : `Status ${selectedEntry.donorName} diubah kembali menjadi Belum Balekake.`,
       });
       setSelectedEntry(null);
@@ -288,7 +294,7 @@ export function BalekakePage() {
                     {entry.donorAddress || 'Alamat belum dicatat'}
                   </div>
 
-                  {/* Badge Sekalian/Sendiri & Pihak */}
+                  {/* Badge Sekalian/Sendiri, Pihak & Status Balekake */}
                   <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
                     {entry.attendanceStatus && (
                       <span className="inline-flex items-center px-2 py-1 rounded-md border border-stone-200 bg-stone-50 text-xs font-medium text-stone-700 leading-none">
@@ -304,7 +310,31 @@ export function BalekakePage() {
                     >
                       {sideLabels[entry.side] || (entry.side === 'pihak_anak' ? 'Pihak Anak' : 'Pihak Orang Tua')}
                     </span>
+                    {entry.isReturned && (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-emerald-300 bg-emerald-50 text-xs font-semibold text-emerald-900 leading-none">
+                        <CheckCircle2 className="w-3 h-3 shrink-0" />
+                        <span>Sudah Balekake</span>
+                      </span>
+                    )}
                   </div>
+
+                  {/* Info ringkas pengembalian tepat di bawah nama/badge */}
+                  {entry.isReturned && (
+                    <div className="mt-2.5 px-3 py-2 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-950 leading-snug">
+                      <div className="font-medium">
+                        Dikembalikan:{' '}
+                        {[
+                          entry.returnedAt ? formatDateShortIndo(entry.returnedAt) : '',
+                          entry.returnEvent?.trim() || '',
+                        ]
+                          .filter(Boolean)
+                          .join(' — ') || 'Tercatat'}
+                      </div>
+                      {entry.returnNotes && (
+                        <div className="text-emerald-900/80 mt-0.5">{entry.returnNotes}</div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 {/* Nominal Uang / Rincian Barang */}
@@ -339,34 +369,16 @@ export function BalekakePage() {
                   )}
                 </div>
 
-                {/* Status / Tombol Aksi Besar Satu Klik */}
+                {/* Tombol Aksi */}
                 <div className="mt-auto">
                   {entry.isReturned ? (
-                    <div className="flex items-start justify-between gap-3 bg-emerald-50 border border-emerald-200 rounded-lg px-3.5 py-3">
-                      <div className="min-w-0">
-                        <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-900">
-                          <CheckCircle2 className="w-4 h-4 shrink-0" />
-                          <span>Sudah Dikembalikan</span>
-                        </div>
-                        {entry.returnedAt && (
-                          <div className="text-xs text-emerald-900/80 mt-0.5">
-                            Tanggal: {formatDateIndo(entry.returnedAt)}
-                          </div>
-                        )}
-                        {entry.returnNotes && (
-                          <div className="text-xs text-emerald-900/80 mt-0.5 leading-snug">
-                            {entry.returnNotes}
-                          </div>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => openReturnModal(entry)}
-                        className="shrink-0 min-h-[36px] px-2.5 py-1 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 rounded-md cursor-pointer"
-                      >
-                        Ubah
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openReturnModal(entry)}
+                      className="w-full min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+                    >
+                      <span>Ubah Catatan Balekake</span>
+                    </button>
                   ) : (
                     <button
                       type="button"
@@ -431,7 +443,7 @@ export function BalekakePage() {
 
               <div>
                 <label htmlFor="balekakeDate" className="block text-sm font-medium text-stone-800 mb-1">
-                  Tanggal Pengembalian
+                  Tanggal Balekake
                 </label>
                 <input
                   id="balekakeDate"
@@ -444,16 +456,50 @@ export function BalekakePage() {
               </div>
 
               <div>
+                <label htmlFor="balekakeEvent" className="block text-sm font-medium text-stone-800 mb-1.5">
+                  Acara Pengembalian <span className="font-normal text-stone-500">(opsional)</span>
+                </label>
+                <div className="flex flex-wrap gap-1.5 mb-2">
+                  {RETURN_EVENT_PRESETS.map((preset) => {
+                    const active = returnEvent.trim().toLowerCase() === preset.toLowerCase();
+                    return (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setReturnEvent(preset)}
+                        className={`min-h-[34px] px-2.5 py-1 text-xs font-medium rounded-lg border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-emerald-900 border-emerald-900 text-white'
+                            : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
+                        }`}
+                      >
+                        {preset}
+                      </button>
+                    );
+                  })}
+                </div>
+                <input
+                  id="balekakeEvent"
+                  type="text"
+                  value={returnEvent}
+                  onChange={(e) => setReturnEvent(e.target.value)}
+                  maxLength={120}
+                  placeholder='mis. Mantu anak pertamanya'
+                  className="w-full min-h-[44px] px-3 py-2 border border-stone-300 focus:border-emerald-900 focus:outline-none rounded-lg text-sm"
+                />
+              </div>
+
+              <div>
                 <label htmlFor="balekakeNotes" className="block text-sm font-medium text-stone-800 mb-1">
-                  Catatan Singkat <span className="font-normal text-stone-500">(opsional)</span>
+                  Catatan Tambahan <span className="font-normal text-stone-500">(opsional)</span>
                 </label>
                 <textarea
                   id="balekakeNotes"
-                  rows={3}
+                  rows={2}
                   value={returnNotes}
                   onChange={(e) => setReturnNotes(e.target.value)}
                   maxLength={240}
-                  placeholder="mis. Sudah balekake saat mantu anaknya, Rp 150.000"
+                  placeholder="mis. Nominal/barang balasan Rp 150.000"
                   className="w-full px-3 py-2 border border-stone-300 focus:border-emerald-900 focus:outline-none rounded-lg text-sm resize-none"
                 />
               </div>

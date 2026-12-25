@@ -11,6 +11,12 @@ const dateIndoFormatter = new Intl.DateTimeFormat('id-ID', {
   year: 'numeric',
 });
 
+const dateShortIndoFormatter = new Intl.DateTimeFormat('id-ID', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
 const timeShortFormatter = new Intl.DateTimeFormat('id-ID', {
   hour: '2-digit',
   minute: '2-digit',
@@ -58,6 +64,19 @@ export function formatDateIndo(dateKey: string): string {
   const [y, m, d] = dateKey.split('-').map(Number);
   return dateIndoFormatter.format(new Date(y, m - 1, d));
 }
+
+export function formatDateShortIndo(dateKey: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return dateKey;
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return dateShortIndoFormatter.format(new Date(y, m - 1, d));
+}
+
+export const RETURN_EVENT_PRESETS = [
+  'Nikahan',
+  'Khitanan',
+  'Tahlilan / 40-100 hari',
+  'Bangun Rumah',
+] as const;
 
 export function formatTimeShort(date: Date | null | undefined): string {
   if (!date) return '--.--';

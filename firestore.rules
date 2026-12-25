@@ -220,7 +220,7 @@ service cloud.firestore {
           'donorAddress', 'attendanceStatus',
           'side', 'categoryId', 'categoryName', 'giftType',
           'amount', 'itemName', 'itemQty', 'itemUnit', 'estimatedValue',
-          'notes', 'isReturned', 'returnedAt', 'returnNotes',
+          'notes', 'isReturned', 'returnedAt', 'returnEvent', 'returnNotes',
           'source', 'importBatchId', 'entryDateKey',
           'recordedByUid', 'recordedByUsername', 'recordedByName',
           'createdAt', 'updatedAt'
@@ -254,6 +254,7 @@ service cloud.firestore {
         && data.notes is string && data.notes.size() <= 240
         && (!('isReturned' in data) || data.isReturned is bool)
         && (!('returnedAt' in data) || isOptionalDateKey(data.returnedAt))
+        && (!('returnEvent' in data) || (data.returnEvent is string && data.returnEvent.size() <= 120))
         && (!('returnNotes' in data) || (data.returnNotes is string && data.returnNotes.size() <= 240))
         && (data.source == 'manual' || data.source == 'import_excel')
         && (!('importBatchId' in data) || isOptionalId(data.importBatchId))
@@ -493,6 +494,7 @@ service cloud.firestore {
               && incoming().entryDateKey == getEventData(eventId).activeInputDate
               && (!('isReturned' in incoming()) || incoming().isReturned == false)
               && (!('returnedAt' in incoming()) || incoming().returnedAt == '')
+              && (!('returnEvent' in incoming()) || incoming().returnEvent == '')
               && (!('returnNotes' in incoming()) || incoming().returnNotes == ''))
             || isEventAdmin(eventId)
           );
@@ -512,7 +514,7 @@ service cloud.firestore {
             'donorAddress', 'attendanceStatus',
             'side', 'categoryId', 'categoryName', 'giftType',
             'amount', 'itemName', 'itemQty', 'itemUnit', 'estimatedValue',
-            'notes', 'isReturned', 'returnedAt', 'returnNotes',
+            'notes', 'isReturned', 'returnedAt', 'returnEvent', 'returnNotes',
             'entryDateKey', 'updatedAt'
           ]);
         allow delete: if isSignedIn() && isValidId(eventId) && isValidId(entryId) && isEventAdmin(eventId);

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  ArrowLeft,
   ChevronDown,
   MessageCircle,
   Search,
@@ -8,6 +9,7 @@ import {
   Wifi,
   X,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { AppHeader } from '../components/AppHeader';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -291,10 +293,10 @@ function getWhatsappLink(): string | null {
 }
 
 export function BantuanPage() {
-  const { role, eventConfig } = useAuth();
+  const { member, role, eventConfig } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [audienceFilter, setAudienceFilter] = useState<AudienceFilter>(
-    role === 'petugas' ? 'petugas' : 'all',
+    member && role === 'petugas' ? 'petugas' : 'all',
   );
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set(['login-1', 'input-1']));
 
@@ -336,7 +338,39 @@ export function BantuanPage() {
 
   return (
     <div className="min-h-screen bg-[#F7F7F5] pb-16">
-      <AppHeader />
+      {member ? (
+        <AppHeader />
+      ) : (
+        <header className="sticky top-0 z-30 bg-[#4A0E17] border-b border-amber-400/20 text-white">
+          <div className="max-w-4xl mx-auto h-14 px-4 sm:px-6 flex items-center justify-between gap-3">
+            <Link to="/login" className="inline-flex items-center gap-2.5 min-w-0">
+              <img
+                src="/logo.png"
+                alt="Logo BuwuhanKu"
+                referrerPolicy="no-referrer"
+                width={32}
+                height={32}
+                className="w-8 h-8 rounded-lg object-cover shrink-0 ring-1 ring-amber-400/30"
+              />
+              <div className="leading-tight min-w-0">
+                <div className="text-sm font-bold text-amber-400 tracking-tight truncate">
+                  BuwuhanKu
+                </div>
+                <div className="text-[11px] text-amber-100/80 truncate">
+                  Buku Buwuhan Digital
+                </div>
+              </div>
+            </Link>
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-xs sm:text-sm font-semibold text-amber-50 whitespace-nowrap shrink-0 transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4 shrink-0" />
+              <span>Kembali ke Login</span>
+            </Link>
+          </div>
+        </header>
+      )}
 
       <main className="max-w-4xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7 space-y-6">
         {/* Judul */}

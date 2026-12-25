@@ -39,6 +39,7 @@ export interface ParsedBuwuhanRow {
   notes: string;
   isReturned: boolean;
   returnedAt: string;
+  returnEvent: string;
   returnNotes: string;
   entryDateKey: string;
   errors: string[];
@@ -278,8 +279,25 @@ export function validateBuwuhanRows(
     const notes = pickCell(row, ['Catatan', 'Keterangan', 'notes']);
     const rawDate = pickCell(row, ['Tanggal', 'entryDateKey']);
     const rawReturned = pickCell(row, ['Status Pengembalian', 'Dikembalikan', 'Sudah Kembali', 'isReturned']);
-    const rawReturnedAt = pickCell(row, ['Tanggal Kembali', 'Tgl Kembali', 'Tanggal Pengembalian', 'returnedAt']);
-    const returnNotes = pickCell(row, ['Catatan Pengembalian', 'Ket Pengembalian', 'returnNotes']);
+    const rawReturnedAt = pickCell(row, [
+      'Tanggal Balekake',
+      'Tanggal Kembali',
+      'Tgl Kembali',
+      'Tanggal Pengembalian',
+      'returnedAt',
+    ]);
+    const returnEvent = pickCell(row, [
+      'Acara Pengembalian',
+      'Acara Balekake',
+      'Untuk Acara',
+      'returnEvent',
+    ]);
+    const returnNotes = pickCell(row, [
+      'Catatan Balekake',
+      'Catatan Pengembalian',
+      'Ket Pengembalian',
+      'returnNotes',
+    ]);
 
     if (!donorName) {
       errors.push('Nama pemberi wajib diisi');
@@ -353,6 +371,7 @@ export function validateBuwuhanRows(
       notes: notes.slice(0, 240),
       isReturned,
       returnedAt: isReturned ? parsedReturnedAt : '',
+      returnEvent: isReturned ? returnEvent.slice(0, 120) : '',
       returnNotes: returnNotes.slice(0, 240),
       entryDateKey: parsedDate || defaultDateKey || getLocalDateKey(),
       errors,
@@ -405,8 +424,9 @@ export function downloadBuwuhanTemplate(): void {
       'Perkiraan Nilai': '',
       Catatan: '',
       'Status Pengembalian': 'Belum Dikembalikan',
-      'Tanggal Kembali': '',
-      'Catatan Pengembalian': '',
+      'Tanggal Balekake': '',
+      'Acara Pengembalian': '',
+      'Catatan Balekake': '',
     },
     {
       Tanggal: today,
@@ -424,8 +444,9 @@ export function downloadBuwuhanTemplate(): void {
       'Perkiraan Nilai': 350000,
       Catatan: 'Titipan rekan',
       'Status Pengembalian': 'Sudah Dikembalikan',
-      'Tanggal Kembali': today,
-      'Catatan Pengembalian': 'Sudah dikembalikan saat resepsi Rina',
+      'Tanggal Balekake': today,
+      'Acara Pengembalian': 'Nikahan',
+      'Catatan Balekake': 'Sudah dikembalikan saat resepsi Rina',
     },
   ];
   const worksheet = XLSX.utils.json_to_sheet(rows);
@@ -446,6 +467,7 @@ export function downloadBuwuhanTemplate(): void {
     { wch: 22 },
     { wch: 20 },
     { wch: 16 },
+    { wch: 22 },
     { wch: 28 },
   ];
   const workbook = XLSX.utils.book_new();
@@ -478,8 +500,9 @@ function buildExportRows(entries: BuwuhanEntry[], sideLabels: EventSideLabels) {
     'Perkiraan Nilai Barang (Rp)': e.giftType === 'barang' ? e.estimatedValue : 0,
     Catatan: safeCellText(e.notes),
     'Status Pengembalian': e.isReturned ? 'Sudah Dikembalikan' : 'Belum Dikembalikan',
-    'Tanggal Kembali': e.isReturned ? e.returnedAt || '' : '',
-    'Catatan Pengembalian': safeCellText(e.returnNotes || ''),
+    'Tanggal Balekake': e.isReturned ? e.returnedAt || '' : '',
+    'Acara Pengembalian': e.isReturned ? safeCellText(e.returnEvent || '') : '',
+    'Catatan Balekake': safeCellText(e.returnNotes || ''),
     Petugas: safeCellText(e.recordedByUsername),
     Sumber: e.source === 'import_excel' ? 'Import Excel' : 'Input Langsung',
   }));
@@ -511,7 +534,8 @@ export function exportBuwuhanToExcel(
     { wch: 22 },
     { wch: 24 },
     { wch: 20 },
-    { wch: 15 },
+    { wch: 16 },
+    { wch: 22 },
     { wch: 28 },
     { wch: 14 },
     { wch: 14 },

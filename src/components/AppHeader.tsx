@@ -34,9 +34,17 @@ export function AppHeader() {
         <div className="flex items-center gap-2 min-w-0 shrink">
           <NavLink
             to={role === 'admin' ? '/dashboard' : '/input'}
-            className="text-base font-bold tracking-tight text-stone-900 whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+            className="text-base font-bold tracking-tight text-stone-900 whitespace-nowrap shrink-0 inline-flex items-center gap-2"
           >
-            <span>Buku Buwuhan</span>
+            <img
+              src="/logo.png"
+              alt="Logo BuwuhanKu"
+              referrerPolicy="no-referrer"
+              width={28}
+              height={28}
+              className="w-7 h-7 rounded-md object-cover shrink-0 border border-amber-500/25"
+            />
+            <span>BuwuhanKu</span>
           </NavLink>
           {eventConfig?.name && (
             <div className="hidden md:flex items-center gap-1.5 min-w-0 pl-2 border-l border-stone-200">

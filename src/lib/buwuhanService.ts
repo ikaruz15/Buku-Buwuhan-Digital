@@ -462,6 +462,7 @@ export async function createBuwuhanEntry(
     notes: parsed.notes,
     isReturned: false,
     returnedAt: '',
+    returnEvent: '',
     returnNotes: '',
     source: 'manual' as const,
     importBatchId: '',
@@ -553,13 +554,15 @@ export async function updateBuwuhanReturnStatus(
       ? payload.returnedAt
       : getLocalDateKey()
     : '';
-  const normalizedNotes = payload.isReturned ? payload.returnNotes.trim().slice(0, 240) : '';
+  const normalizedEvent = payload.isReturned ? (payload.returnEvent || '').trim().slice(0, 120) : '';
+  const normalizedNotes = payload.isReturned ? (payload.returnNotes || '').trim().slice(0, 240) : '';
   const path = `events/${eventId}/buwuhan/${entry.id}`;
 
   try {
     await updateDoc(doc(db, 'events', eventId, 'buwuhan', entry.id), {
       isReturned: payload.isReturned,
       returnedAt: normalizedDate,
+      returnEvent: normalizedEvent,
       returnNotes: normalizedNotes,
       updatedAt: serverTimestamp(),
     });
@@ -570,7 +573,7 @@ export async function updateBuwuhanReturnStatus(
       'update',
       entry.id,
       payload.isReturned
-        ? `Menandai buwuhan ${entry.donorName} sudah dikembalikan (${normalizedDate})`
+        ? `Menandai buwuhan ${entry.donorName} sudah dikembalikan (${normalizedDate}${normalizedEvent ? ` — ${normalizedEvent}` : ''})`
         : `Membatalkan status pengembalian buwuhan ${entry.donorName}`,
     );
   } catch (error) {
@@ -841,6 +844,7 @@ export async function importBuwuhanBatch(
           notes: row.notes,
           isReturned: row.isReturned,
           returnedAt: row.returnedAt,
+          returnEvent: row.returnEvent,
           returnNotes: row.returnNotes,
           source: 'import_excel',
           importBatchId: batchId,
@@ -1148,6 +1152,7 @@ async function writeDemoSeedPayload(
       notes: row.notes,
       isReturned: row.isReturned,
       returnedAt: row.returnedAt,
+      returnEvent: row.isReturned ? 'Nikahan' : '',
       returnNotes: row.returnNotes,
       source: 'manual',
       importBatchId: '',
