@@ -88,7 +88,7 @@ const FAQ_ITEMS: FaqItem[] = [
     isTip: true,
     question: 'Bagaimana jika petugas lupa password saat hari H?',
     answer:
-      'Hubungi Admin Acara untuk mengecek username yang benar atau membuat akun petugas pengganti dari menu Pengaturan → Panitia. Semua data yang sudah diinput sebelumnya tetap aman.',
+      'Hubungi Admin / Pemilik Buku untuk mengecek username yang benar atau membuat akun petugas pengganti dari menu Pengaturan → Member Buku. Semua data yang sudah diinput sebelumnya tetap aman.',
   },
 
   // 2. Input Hari H
@@ -263,7 +263,7 @@ const FAQ_ITEMS: FaqItem[] = [
     audience: 'all',
     question: 'Siapa yang harus dihubungi jika error?',
     answer:
-      'Admin Acara untuk data/akun, atau Pendamping Teknis/Developer via WhatsApp di bawah halaman.',
+      'Admin / Pemilik Buku untuk data/akun, atau Pendamping Teknis / Developer melalui tombol bantuan di bawah halaman.',
   },
   {
     id: 'aman-4',
@@ -286,10 +286,13 @@ const FAQ_ITEMS: FaqItem[] = [
 ];
 
 function getWhatsappLink(): string | null {
-  const raw = String(import.meta.env.VITE_SUPPORT_WHATSAPP || '').replace(/\D/g, '');
-  if (!raw || raw.length < 8) return null;
-  const text = encodeURIComponent('Halo, saya membutuhkan bantuan teknis terkait aplikasi Buku Buwuhan Digital.');
-  return `https://wa.me/${raw}?text=${text}`;
+  const digits = String(import.meta.env.VITE_SUPPORT_WHATSAPP || '').replace(/\D/g, '');
+  if (!digits || digits.length < 8) return null;
+  const normalized = digits.startsWith('0') ? `62${digits.slice(1)}` : digits;
+  const text = encodeURIComponent(
+    'Halo, saya membutuhkan bantuan teknis terkait aplikasi BuwuhanKu.',
+  );
+  return `https://wa.me/${normalized}?text=${text}`;
 }
 
 export function BantuanPage() {
@@ -545,14 +548,14 @@ export function BantuanPage() {
         )}
 
         {/* Kontak Bantuan di Bawah Halaman */}
-        <section className="bg-white border border-stone-200 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
+        <section className="bg-white border border-stone-200 rounded-xl p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="min-w-0 flex-1">
             <h2 className="text-sm sm:text-base font-semibold text-stone-900">
               Butuh Bantuan Lebih Lanjut?
             </h2>
-            <p className="text-xs sm:text-sm text-stone-600 mt-0.5 leading-relaxed">
-              Untuk koreksi data atau akun panitia, hubungi <strong>Admin Acara</strong>. Untuk
-              kendala teknis aplikasi, hubungi <strong>Pendamping Teknis / Developer</strong>.
+            <p className="text-xs sm:text-sm text-stone-600 mt-1 leading-relaxed">
+              Untuk koreksi data atau akun Member Buku, hubungi <strong>Admin / Pemilik Buku</strong>.
+              Untuk kendala teknis aplikasi, hubungi <strong>Pendamping Teknis / Developer</strong>.
             </p>
           </div>
 
@@ -561,14 +564,14 @@ export function BantuanPage() {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 bg-emerald-900 hover:bg-emerald-950 text-white text-sm font-semibold rounded-lg whitespace-nowrap shrink-0"
+              className="inline-flex items-center justify-center gap-2 w-full md:w-auto min-h-[44px] px-4 py-2.5 bg-emerald-900 hover:bg-emerald-950 text-white text-sm font-semibold rounded-lg transition-colors md:shrink-0 md:whitespace-nowrap"
             >
               <MessageCircle className="w-4 h-4 shrink-0" />
-              <span>Hubungi via WhatsApp</span>
+              <span>Hubungi Pendamping Teknis via WhatsApp</span>
             </a>
           ) : (
-            <div className="text-xs text-stone-500 bg-stone-50 border border-stone-200 rounded-lg px-3.5 py-2.5 shrink-0">
-              Kontak WhatsApp Pendamping Teknis dapat disetel melalui <code className="font-mono">VITE_SUPPORT_WHATSAPP</code>.
+            <div className="w-full md:w-auto md:max-w-xs text-xs text-stone-600 bg-stone-50 border border-stone-200 rounded-lg px-4 py-3 leading-relaxed md:shrink-0">
+              Untuk bantuan lebih lanjut, silakan hubungi <strong>Admin / Pemilik Buku</strong> Anda.
             </div>
           )}
         </section>
