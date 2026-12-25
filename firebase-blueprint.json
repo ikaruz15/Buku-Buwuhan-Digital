@@ -1,0 +1,571 @@
+{
+  "entities": {
+    "DeveloperBootstrap": {
+      "title": "DeveloperBootstrap",
+      "description": "Penanda satu kali bahwa akun Developer (Super Admin) telah didaftarkan.",
+      "type": "object",
+      "properties": {
+        "developerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["developerUid", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Indeks akun pengguna, status super admin, dan daftar acara yang dapat diakses.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9]{3,32}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "isSuperAdmin": {
+          "type": "boolean"
+        },
+        "activeEventIds": {
+          "type": "array",
+          "description": "Daftar ID acara yang terhubung dengan akun (maksimal 20)."
+        },
+        "defaultEventId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "username", "displayName", "activeEventIds", "defaultEventId", "createdAt", "updatedAt"]
+    },
+    "EventConfig": {
+      "title": "EventConfig",
+      "description": "Konfigurasi dinamis untuk satu acara hajatan atau pernikahan.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "coupleNames": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "eventDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "activeInputDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"]
+        },
+        "isDemoEvent": {
+          "type": "boolean",
+          "description": "Penanda acara khusus demo/uji coba (hanya boleh dibuat oleh Super Admin)."
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sideLabels": {
+          "type": "object",
+          "description": "Label kustom untuk pihak_anak dan pihak_orang_tua."
+        },
+        "itemUnits": {
+          "type": "array",
+          "description": "Daftar satuan barang standar (maksimal 25 item)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "name",
+        "coupleNames",
+        "eventDate",
+        "activeInputDate",
+        "location",
+        "status",
+        "ownerUid",
+        "sideLabels",
+        "itemUnits",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EventMember": {
+      "title": "EventMember",
+      "description": "Hak akses dan peran pengguna (admin atau petugas) dalam sebuah acara.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9]{3,32}$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "petugas"]
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "assignedDesk": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "username", "displayName", "role", "isActive", "assignedDesk", "createdAt", "updatedAt"]
+    },
+    "GuestCategory": {
+      "title": "GuestCategory",
+      "description": "Sub-label asal, instansi, atau lingkungan tamu pada acara.",
+      "type": "object",
+      "properties": {
+        "side": {
+          "type": "string",
+          "enum": ["pihak_anak", "pihak_orang_tua", "umum"]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["side", "name", "isActive", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "Guest": {
+      "title": "Guest",
+      "description": "Daftar tamu undangan untuk autocomplete saat pencatatan buwuhan.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "fullNameLower": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "alias": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Nama panggilan/sapaan kampung (opsional)."
+        },
+        "aliasLower": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "attendanceStatus": {
+          "type": "string",
+          "enum": ["sekalian", "sendiri"]
+        },
+        "side": {
+          "type": "string",
+          "enum": ["pihak_anak", "pihak_orang_tua"]
+        },
+        "categoryId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "categoryName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "hasGivenGift": {
+          "type": "boolean"
+        },
+        "importBatchId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fullName",
+        "fullNameLower",
+        "address",
+        "side",
+        "categoryId",
+        "categoryName",
+        "hasGivenGift",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BuwuhanEntry": {
+      "title": "BuwuhanEntry",
+      "description": "Catatan sumbangan buwuhan berupa uang amplop atau barang.",
+      "type": "object",
+      "properties": {
+        "guestId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "donorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "donorNameLower": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "donorAlias": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Nama panggilan/sapaan kampung pemberi buwuhan (opsional)."
+        },
+        "donorAliasLower": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "donorAddress": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "attendanceStatus": {
+          "type": "string",
+          "enum": ["sekalian", "sendiri"]
+        },
+        "side": {
+          "type": "string",
+          "enum": ["pihak_anak", "pihak_orang_tua"]
+        },
+        "categoryId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "categoryName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "giftType": {
+          "type": "string",
+          "enum": ["uang", "barang"]
+        },
+        "amount": {
+          "type": "number",
+          "description": "Nominal uang dalam Rupiah murni (0 untuk barang)."
+        },
+        "itemName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "itemQty": {
+          "type": "number"
+        },
+        "itemUnit": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "estimatedValue": {
+          "type": "number"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "isReturned": {
+          "type": "boolean",
+          "description": "Status apakah buwuhan sudah dikembalikan."
+        },
+        "returnedAt": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Tanggal pengembalian (YYYY-MM-DD) atau string kosong."
+        },
+        "returnNotes": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Catatan singkat pengembalian buwuhan."
+        },
+        "source": {
+          "type": "string",
+          "enum": ["manual", "import_excel"]
+        },
+        "importBatchId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "entryDateKey": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "maxLength": 10
+        },
+        "recordedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recordedByUsername": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9]{3,32}$"
+        },
+        "recordedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "guestId",
+        "donorName",
+        "donorNameLower",
+        "donorAddress",
+        "side",
+        "categoryId",
+        "categoryName",
+        "giftType",
+        "amount",
+        "itemName",
+        "itemQty",
+        "itemUnit",
+        "estimatedValue",
+        "notes",
+        "source",
+        "entryDateKey",
+        "recordedByUid",
+        "recordedByUsername",
+        "recordedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ImportBatch": {
+      "title": "ImportBatch",
+      "description": "Riwayat batch import Excel/CSV untuk pelacakan dan fitur rollback.",
+      "type": "object",
+      "properties": {
+        "targetType": {
+          "type": "string",
+          "enum": ["guests", "buwuhan"]
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "totalRows": {
+          "type": "number"
+        },
+        "successCount": {
+          "type": "number"
+        },
+        "failedCount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed", "rolled_back"]
+        },
+        "importedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "importedByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "targetType",
+        "fileName",
+        "totalRows",
+        "successCount",
+        "failedCount",
+        "status",
+        "importedByUid",
+        "importedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Jejak audit tindakan penting oleh Admin atau Developer.",
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": ["create", "update", "delete", "import", "rollback", "role_change", "event_update"]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "summaryText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["action", "targetId", "summaryText", "actorUid", "actorName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/app_meta/{docId}": {
+      "schema": { "$ref": "#/entities/DeveloperBootstrap" },
+      "description": "Metadata sistem satu kali untuk mencegah duplikasi bootstrap Developer."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil global pengguna beserta status super admin dan daftar acara aktif."
+    },
+    "/events/{eventId}": {
+      "schema": { "$ref": "#/entities/EventConfig" },
+      "description": "Pengaturan dinamis setiap acara hajatan/pernikahan."
+    },
+    "/events/{eventId}/members/{uid}": {
+      "schema": { "$ref": "#/entities/EventMember" },
+      "description": "Keanggotaan dan peran (admin/petugas) per acara."
+    },
+    "/events/{eventId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/GuestCategory" },
+      "description": "Sub-label asal/instansi/lingkungan tamu per acara."
+    },
+    "/events/{eventId}/guests/{guestId}": {
+      "schema": { "$ref": "#/entities/Guest" },
+      "description": "Daftar tamu undangan untuk autocomplete."
+    },
+    "/events/{eventId}/buwuhan/{entryId}": {
+      "schema": { "$ref": "#/entities/BuwuhanEntry" },
+      "description": "Catatan sumbangan buwuhan uang dan barang."
+    },
+    "/events/{eventId}/import_batches/{batchId}": {
+      "schema": { "$ref": "#/entities/ImportBatch" },
+      "description": "Riwayat import Excel/CSV per batch beserta status rollback."
+    },
+    "/events/{eventId}/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Jejak audit perubahan atau penghapusan oleh Admin/Developer."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Buku Buwuhan Digital",
+  "description": "Aplikasi pencatatan sumbangan hajatan dan pernikahan secara digital berbasis real-time untuk panitia dan pemilik acara.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

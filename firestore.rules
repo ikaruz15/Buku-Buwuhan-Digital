@@ -1,0 +1,566 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Shared primitive helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUsername(val) {
+      return val is string && val.size() >= 3 && val.size() <= 32 && val.matches('^[a-z0-9]{3,32}$');
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isOptionalDateKey(val) {
+      return val is string && (val == '' || (val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
+    }
+
+    function isOptionalId(val) {
+      return val is string && (val == '' || (val.size() <= 128 && val.matches('^[a-zA-Z0-9_\\-]+$')));
+    }
+
+    function isValidAttendanceStatus(val) {
+      return val == 'sekalian' || val == 'sendiri';
+    }
+
+    function isValidSide(val) {
+      return val == 'pihak_anak' || val == 'pihak_orang_tua';
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function eventPath(eventId) {
+      return /databases/$(database)/documents/events/$(eventId);
+    }
+
+    function memberPath(eventId, uid) {
+      return /databases/$(database)/documents/events/$(eventId)/members/$(uid);
+    }
+
+    function developerBootstrapPath() {
+      return /databases/$(database)/documents/app_meta/developer_bootstrap;
+    }
+
+    function getEventData(eventId) {
+      return get(eventPath(eventId)).data;
+    }
+
+    function getMemberData(eventId, uid) {
+      return get(memberPath(eventId, uid)).data;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn()
+        && exists(userPath(request.auth.uid))
+        && ('isSuperAdmin' in get(userPath(request.auth.uid)).data)
+        && get(userPath(request.auth.uid)).data.isSuperAdmin == true;
+    }
+
+    function isActiveMember(eventId) {
+      return isSuperAdmin()
+        || (isSignedIn()
+          && exists(memberPath(eventId, request.auth.uid))
+          && getMemberData(eventId, request.auth.uid).isActive == true);
+    }
+
+    function isEventAdmin(eventId) {
+      return isSuperAdmin()
+        || (isSignedIn()
+          && exists(memberPath(eventId, request.auth.uid))
+          && getMemberData(eventId, request.auth.uid).isActive == true
+          && getMemberData(eventId, request.auth.uid).role == 'admin');
+    }
+
+    function isEventPetugas(eventId) {
+      return isSignedIn()
+        && exists(memberPath(eventId, request.auth.uid))
+        && getMemberData(eventId, request.auth.uid).isActive == true
+        && getMemberData(eventId, request.auth.uid).role == 'petugas';
+    }
+
+    function isEventOwner(eventId) {
+      return isSignedIn()
+        && exists(eventPath(eventId))
+        && getEventData(eventId).ownerUid == request.auth.uid;
+    }
+
+    // 3. Entity validation blueprints (never reference resource/existing inside)
+    function isValidDeveloperBootstrap(data) {
+      return data.keys().hasAll(['developerUid', 'createdAt'])
+        && data.keys().hasOnly(['developerUid', 'createdAt'])
+        && isValidId(data.developerUid)
+        && data.developerUid == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'username', 'displayName', 'activeEventIds', 'defaultEventId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'displayName', 'isSuperAdmin', 'activeEventIds', 'defaultEventId', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && isValidUsername(data.username)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (!('isSuperAdmin' in data) || data.isSuperAdmin is bool)
+        && data.activeEventIds is list && data.activeEventIds.size() <= 20
+        && (data.activeEventIds.size() == 0 || (data.activeEventIds[0] is string && data.activeEventIds[0].size() <= 128))
+        && isOptionalId(data.defaultEventId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEvent(data) {
+      return data.keys().hasAll([
+          'name', 'coupleNames', 'eventDate', 'activeInputDate', 'location',
+          'status', 'ownerUid', 'sideLabels', 'itemUnits', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'coupleNames', 'eventDate', 'activeInputDate', 'location',
+          'status', 'isDemoEvent', 'ownerUid', 'sideLabels', 'itemUnits', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.coupleNames is string && data.coupleNames.size() >= 1 && data.coupleNames.size() <= 120
+        && isValidDateKey(data.eventDate)
+        && isValidDateKey(data.activeInputDate)
+        && data.location is string && data.location.size() <= 160
+        && (data.status == 'active' || data.status == 'archived')
+        && (!('isDemoEvent' in data) || data.isDemoEvent is bool)
+        && isValidId(data.ownerUid)
+        && data.sideLabels is map
+        && data.sideLabels.keys().hasAll(['pihak_anak', 'pihak_orang_tua'])
+        && data.sideLabels.keys().hasOnly(['pihak_anak', 'pihak_orang_tua'])
+        && data.sideLabels.pihak_anak is string && data.sideLabels.pihak_anak.size() >= 1 && data.sideLabels.pihak_anak.size() <= 60
+        && data.sideLabels.pihak_orang_tua is string && data.sideLabels.pihak_orang_tua.size() >= 1 && data.sideLabels.pihak_orang_tua.size() <= 60
+        && data.itemUnits is list && data.itemUnits.size() >= 1 && data.itemUnits.size() <= 25
+        && data.itemUnits[0] is string && data.itemUnits[0].size() >= 1 && data.itemUnits[0].size() <= 30
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMember(data, uid) {
+      return data.keys().hasAll(['uid', 'username', 'displayName', 'role', 'isActive', 'assignedDesk', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'displayName', 'role', 'isActive', 'assignedDesk', 'createdAt', 'updatedAt'])
+        && data.uid == uid
+        && isValidUsername(data.username)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && (data.role == 'admin' || data.role == 'petugas')
+        && data.isActive is bool
+        && data.assignedDesk is string && data.assignedDesk.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['side', 'name', 'isActive', 'sortOrder', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['side', 'name', 'isActive', 'sortOrder', 'createdAt', 'updatedAt'])
+        && (data.side == 'pihak_anak' || data.side == 'pihak_orang_tua' || data.side == 'umum')
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 60
+        && data.isActive is bool
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuest(data) {
+      return data.keys().hasAll([
+          'fullName', 'fullNameLower', 'address', 'side',
+          'categoryId', 'categoryName', 'hasGivenGift', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'fullName', 'fullNameLower', 'alias', 'aliasLower', 'address', 'attendanceStatus', 'side',
+          'categoryId', 'categoryName', 'hasGivenGift', 'importBatchId', 'createdAt', 'updatedAt'
+        ])
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+        && data.fullNameLower is string && data.fullNameLower.size() >= 1 && data.fullNameLower.size() <= 100
+        && (!('alias' in data) || (data.alias is string && data.alias.size() <= 80))
+        && (!('aliasLower' in data) || (data.aliasLower is string && data.aliasLower.size() <= 80))
+        && data.address is string && data.address.size() <= 160
+        && (!('attendanceStatus' in data) || isValidAttendanceStatus(data.attendanceStatus))
+        && isValidSide(data.side)
+        && isOptionalId(data.categoryId)
+        && data.categoryName is string && data.categoryName.size() <= 60
+        && data.hasGivenGift is bool
+        && (!('importBatchId' in data) || isOptionalId(data.importBatchId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBuwuhan(data) {
+      return data.keys().hasAll([
+          'guestId', 'donorName', 'donorNameLower', 'donorAddress',
+          'side', 'categoryId', 'categoryName', 'giftType',
+          'amount', 'itemName', 'itemQty', 'itemUnit', 'estimatedValue',
+          'notes', 'source', 'entryDateKey',
+          'recordedByUid', 'recordedByUsername', 'recordedByName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'guestId', 'donorName', 'donorNameLower', 'donorAlias', 'donorAliasLower',
+          'donorAddress', 'attendanceStatus',
+          'side', 'categoryId', 'categoryName', 'giftType',
+          'amount', 'itemName', 'itemQty', 'itemUnit', 'estimatedValue',
+          'notes', 'isReturned', 'returnedAt', 'returnNotes',
+          'source', 'importBatchId', 'entryDateKey',
+          'recordedByUid', 'recordedByUsername', 'recordedByName',
+          'createdAt', 'updatedAt'
+        ])
+        && isOptionalId(data.guestId)
+        && data.donorName is string && data.donorName.size() >= 1 && data.donorName.size() <= 100
+        && data.donorNameLower is string && data.donorNameLower.size() >= 1 && data.donorNameLower.size() <= 100
+        && (!('donorAlias' in data) || (data.donorAlias is string && data.donorAlias.size() <= 80))
+        && (!('donorAliasLower' in data) || (data.donorAliasLower is string && data.donorAliasLower.size() <= 80))
+        && data.donorAddress is string && data.donorAddress.size() <= 160
+        && (!('attendanceStatus' in data) || isValidAttendanceStatus(data.attendanceStatus))
+        && isValidSide(data.side)
+        && isOptionalId(data.categoryId)
+        && data.categoryName is string && data.categoryName.size() <= 60
+        && (data.giftType == 'uang' || data.giftType == 'barang')
+        && (
+          (data.giftType == 'uang'
+            && data.amount is number && data.amount > 0 && data.amount <= 10000000000
+            && data.itemName == ''
+            && data.itemQty == 0
+            && data.itemUnit == ''
+            && data.estimatedValue == 0)
+          ||
+          (data.giftType == 'barang'
+            && data.amount == 0
+            && data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 120
+            && data.itemQty is number && data.itemQty > 0 && data.itemQty <= 100000
+            && data.itemUnit is string && data.itemUnit.size() >= 1 && data.itemUnit.size() <= 40
+            && data.estimatedValue is number && data.estimatedValue >= 0 && data.estimatedValue <= 10000000000)
+        )
+        && data.notes is string && data.notes.size() <= 240
+        && (!('isReturned' in data) || data.isReturned is bool)
+        && (!('returnedAt' in data) || isOptionalDateKey(data.returnedAt))
+        && (!('returnNotes' in data) || (data.returnNotes is string && data.returnNotes.size() <= 240))
+        && (data.source == 'manual' || data.source == 'import_excel')
+        && (!('importBatchId' in data) || isOptionalId(data.importBatchId))
+        && isValidDateKey(data.entryDateKey)
+        && isValidId(data.recordedByUid)
+        && isValidUsername(data.recordedByUsername)
+        && data.recordedByName is string && data.recordedByName.size() >= 1 && data.recordedByName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidImportBatch(data) {
+      return data.keys().hasAll([
+          'targetType', 'fileName', 'totalRows', 'successCount', 'failedCount',
+          'status', 'importedByUid', 'importedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'targetType', 'fileName', 'totalRows', 'successCount', 'failedCount',
+          'status', 'importedByUid', 'importedByName', 'createdAt', 'updatedAt'
+        ])
+        && (data.targetType == 'guests' || data.targetType == 'buwuhan')
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 160
+        && data.totalRows is number && data.totalRows >= 0 && data.totalRows <= 50000
+        && data.successCount is number && data.successCount >= 0 && data.successCount <= 50000
+        && data.failedCount is number && data.failedCount >= 0 && data.failedCount <= 50000
+        && (data.status == 'completed' || data.status == 'rolled_back')
+        && isValidId(data.importedByUid)
+        && data.importedByName is string && data.importedByName.size() >= 1 && data.importedByName.size() <= 80
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['action', 'targetId', 'summaryText', 'actorUid', 'actorName', 'createdAt'])
+        && data.keys().hasOnly(['action', 'targetId', 'summaryText', 'actorUid', 'actorName', 'createdAt'])
+        && (
+          data.action == 'create'
+          || data.action == 'update'
+          || data.action == 'delete'
+          || data.action == 'import'
+          || data.action == 'rollback'
+          || data.action == 'role_change'
+          || data.action == 'event_update'
+        )
+        && isValidId(data.targetId)
+        && data.summaryText is string && data.summaryText.size() >= 1 && data.summaryText.size() <= 240
+        && data.actorUid == request.auth.uid
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Collection rules
+
+    // /app_meta/developer_bootstrap — one-time lock for Developer super admin creation
+    match /app_meta/developer_bootstrap {
+      allow get: if isSignedIn();
+      allow list: if false;
+      allow create: if isSignedIn()
+        && request.auth.token.email == 'developer@buwuhan.app'
+        && !exists(developerBootstrapPath())
+        && isValidDeveloperBootstrap(incoming())
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // /users/{uid} — strictly owner or Super Admin
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isSuperAdmin());
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserProfile(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (!('isSuperAdmin' in incoming()) || incoming().isSuperAdmin == false)
+          || (
+            incoming().isSuperAdmin == true
+            && incoming().username == 'developer'
+            && request.auth.token.email == 'developer@buwuhan.app'
+            && !exists(developerBootstrapPath())
+          )
+        );
+      allow update: if isSignedIn()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().username == existing().username
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (!('isSuperAdmin' in existing()) && (!('isSuperAdmin' in incoming()) || incoming().isSuperAdmin == false))
+          || ('isSuperAdmin' in existing() && incoming().isSuperAdmin == existing().isSuperAdmin)
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeEventIds', 'defaultEventId', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // /events/{eventId}
+    match /events/{eventId} {
+      allow get: if isSignedIn() && isValidId(eventId) && isActiveMember(eventId);
+      allow list: if isSignedIn() && isSuperAdmin();
+      allow create: if isSignedIn()
+        && isValidId(eventId)
+        && isValidEvent(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && (!('isDemoEvent' in incoming()) || incoming().isDemoEvent == false || isSuperAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(eventId)
+        && isValidEvent(incoming())
+        && isEventAdmin(eventId)
+        && incoming().ownerUid == existing().ownerUid
+        && (
+          (!('isDemoEvent' in existing()) && !('isDemoEvent' in incoming()))
+          || ('isDemoEvent' in existing() && incoming().isDemoEvent == existing().isDemoEvent)
+        )
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'coupleNames', 'eventDate', 'activeInputDate', 'location',
+          'status', 'sideLabels', 'itemUnits', 'updatedAt'
+        ]);
+      // Only Developer (Super Admin) or the original event owner may delete an event
+      allow delete: if isSignedIn()
+        && isValidId(eventId)
+        && (isSuperAdmin() || isEventOwner(eventId));
+
+      // /events/{eventId}/members/{uid} — Petugas can ONLY get their own doc
+      match /members/{uid} {
+        allow get: if isSignedIn() && isValidId(eventId) && isValidId(uid) && (request.auth.uid == uid || isEventAdmin(eventId));
+        allow list: if isSignedIn() && isEventAdmin(eventId);
+        allow create: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(uid)
+          && isValidMember(incoming(), uid)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            (request.auth.uid == uid && incoming().role == 'admin' && incoming().isActive == true && isEventOwner(eventId))
+            || isEventAdmin(eventId)
+          );
+        allow update: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(uid)
+          && isValidMember(incoming(), uid)
+          && isEventAdmin(eventId)
+          && (existing().username != 'developer' || isSuperAdmin())
+          && incoming().uid == existing().uid
+          && incoming().username == existing().username
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'isActive', 'assignedDesk', 'updatedAt']);
+        allow delete: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(uid)
+          && existing().username != 'developer'
+          && (isSuperAdmin() || isEventOwner(eventId));
+      }
+
+      // /events/{eventId}/categories/{categoryId}
+      match /categories/{categoryId} {
+        allow get: if isSignedIn() && isValidId(eventId) && isValidId(categoryId) && isActiveMember(eventId);
+        allow list: if isSignedIn() && isActiveMember(eventId);
+        allow create: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(categoryId)
+          && isValidCategory(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (isEventAdmin(eventId) || isEventOwner(eventId));
+        allow update: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(categoryId)
+          && isValidCategory(incoming())
+          && isEventAdmin(eventId)
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['side', 'name', 'isActive', 'sortOrder', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(eventId) && isValidId(categoryId) && isEventAdmin(eventId);
+      }
+
+      // /events/{eventId}/guests/{guestId}
+      match /guests/{guestId} {
+        allow get: if isSignedIn() && isValidId(eventId) && isValidId(guestId) && isActiveMember(eventId);
+        allow list: if isSignedIn() && isActiveMember(eventId);
+        allow create: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(guestId)
+          && isValidGuest(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isEventAdmin(eventId);
+        allow update: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(guestId)
+          && isValidGuest(incoming())
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isEventAdmin(eventId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'fullName', 'fullNameLower', 'alias', 'aliasLower', 'address', 'attendanceStatus',
+              'side', 'categoryId', 'categoryName', 'hasGivenGift', 'updatedAt'
+            ]))
+            || (isEventPetugas(eventId)
+              && incoming().hasGivenGift == true
+              && incoming().diff(existing()).affectedKeys().hasOnly(['hasGivenGift', 'updatedAt']))
+          );
+        allow delete: if isSignedIn() && isValidId(eventId) && isValidId(guestId) && isEventAdmin(eventId);
+      }
+
+      // /events/{eventId}/buwuhan/{entryId}
+      // Petugas STRICTLY restricted to activeInputDate for both read and create, and forbidden from update/delete
+      match /buwuhan/{entryId} {
+        allow get: if isSignedIn() && isValidId(eventId) && isValidId(entryId) && (
+          isEventAdmin(eventId)
+          || (isEventPetugas(eventId) && existing().entryDateKey == getEventData(eventId).activeInputDate)
+        );
+        allow list: if isSignedIn() && (
+          isEventAdmin(eventId)
+          || (isEventPetugas(eventId) && resource.data.entryDateKey == getEventData(eventId).activeInputDate)
+        );
+        allow create: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(entryId)
+          && isValidBuwuhan(incoming())
+          && incoming().recordedByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (
+            (isEventPetugas(eventId)
+              && incoming().source == 'manual'
+              && incoming().entryDateKey == getEventData(eventId).activeInputDate
+              && (!('isReturned' in incoming()) || incoming().isReturned == false)
+              && (!('returnedAt' in incoming()) || incoming().returnedAt == '')
+              && (!('returnNotes' in incoming()) || incoming().returnNotes == ''))
+            || isEventAdmin(eventId)
+          );
+        allow update: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(entryId)
+          && isValidBuwuhan(incoming())
+          && isEventAdmin(eventId)
+          && incoming().recordedByUid == existing().recordedByUid
+          && incoming().recordedByUsername == existing().recordedByUsername
+          && incoming().recordedByName == existing().recordedByName
+          && incoming().source == existing().source
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'guestId', 'donorName', 'donorNameLower', 'donorAlias', 'donorAliasLower',
+            'donorAddress', 'attendanceStatus',
+            'side', 'categoryId', 'categoryName', 'giftType',
+            'amount', 'itemName', 'itemQty', 'itemUnit', 'estimatedValue',
+            'notes', 'isReturned', 'returnedAt', 'returnNotes',
+            'entryDateKey', 'updatedAt'
+          ]);
+        allow delete: if isSignedIn() && isValidId(eventId) && isValidId(entryId) && isEventAdmin(eventId);
+      }
+
+      // /events/{eventId}/import_batches/{batchId}
+      match /import_batches/{batchId} {
+        allow get: if isSignedIn() && isValidId(eventId) && isValidId(batchId) && isEventAdmin(eventId);
+        allow list: if isSignedIn() && isEventAdmin(eventId);
+        allow create: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(batchId)
+          && isValidImportBatch(incoming())
+          && isEventAdmin(eventId)
+          && incoming().importedByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(batchId)
+          && isValidImportBatch(incoming())
+          && isEventAdmin(eventId)
+          && existing().status == 'completed'
+          && incoming().status == 'rolled_back'
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(eventId) && isValidId(batchId) && (isSuperAdmin() || isEventOwner(eventId));
+      }
+
+      // /events/{eventId}/activity_logs/{logId} — strictly Admin/Developer read/create, immutable
+      match /activity_logs/{logId} {
+        allow get: if isSignedIn() && isValidId(eventId) && isValidId(logId) && isEventAdmin(eventId);
+        allow list: if isSignedIn() && isEventAdmin(eventId);
+        allow create: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(logId)
+          && isValidActivityLog(incoming())
+          && incoming().createdAt == request.time
+          && isEventAdmin(eventId);
+        allow update: if false;
+        // Logs on real client events remain strictly immutable; Super Admin may purge logs only inside demo events
+        allow delete: if isSignedIn()
+          && isValidId(eventId)
+          && isValidId(logId)
+          && isSuperAdmin()
+          && ('isDemoEvent' in getEventData(eventId))
+          && getEventData(eventId).isDemoEvent == true;
+      }
+    }
+  }
+}
